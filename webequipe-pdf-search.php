@@ -1,0 +1,211 @@
+<?php
+/**
+ * Plugin Name: WebEquipe PDF Search
+ * Description: Indexes PDF files and integrates their content into WordPress search results
+ * Version: 1.0.0
+ * Author: webequipe, codersbucket
+ * Plugin URI: https://webequipe.com/pdf-search/
+ * Author URI: https://webequipe.com
+ * License: GPLv2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain: webequipe-pdf-search
+ * Domain Path: /languages
+ * Requires at least: 6.2
+ * Requires PHP: 7.4
+ *
+ * @package WebEquipe\PDFSearch
+ */
+
+// If this file is called directly, abort.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Current plugin version.
+ */
+define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '1.0.0' );
+
+/**
+ * Plugin directory path.
+ */
+define( 'WEBEQUIPE_PDF_SEARCH_DIR', plugin_dir_path( __FILE__ ) );
+
+/**
+ * Plugin directory URL.
+ */
+define( 'WEBEQUIPE_PDF_SEARCH_URL', plugin_dir_url( __FILE__ ) );
+
+/**
+ * The code that runs during plugin activation.
+ *
+ * @since 1.0.0
+ * @return void
+ */
+function webequipe_pdf_search_activate() {
+	// Start output buffering to prevent any unexpected output.
+	ob_start();
+
+	// Load Composer autoloader first.
+	$autoloader = WEBEQUIPE_PDF_SEARCH_DIR . 'vendor/autoload.php';
+	if ( file_exists( $autoloader ) ) {
+		require_once $autoloader;
+	}
+
+	// Load plugin classes in correct order.
+	$database_file  = WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-database.php';
+	$functions_file = WEBEQUIPE_PDF_SEARCH_DIR . 'includes/functions.php';
+
+	if ( ! file_exists( $database_file ) ) {
+		ob_end_clean();
+		wp_die(
+			sprintf(
+				/* translators: %s: file path */
+				esc_html__( 'Error: Database class file not found at: %s', 'webequipe-pdf-search' ),
+				esc_html( $database_file )
+			)
+		);
+	}
+
+	if ( ! file_exists( $functions_file ) ) {
+		ob_end_clean();
+		wp_die(
+			sprintf(
+				/* translators: %s: file path */
+				esc_html__( 'Error: Functions file not found at: %s', 'webequipe-pdf-search' ),
+				esc_html( $functions_file )
+			)
+		);
+	}
+
+	require_once $database_file;
+	require_once $functions_file; // Use require_once to prevent redeclaration.
+
+	// Create table and set options.
+	if ( ! class_exists( 'WebEquipe\PDFSearch\Database' ) ) {
+		ob_end_clean();
+		wp_die( esc_html__( 'Error: Database class not found after loading files.', 'webequipe-pdf-search' ) );
+	}
+
+	try {
+		WebEquipe\PDFSearch\Database::create_table();
+		WebEquipe\PDFSearch\Database::set_default_options();
+	} catch ( Exception $e ) {
+		ob_end_clean();
+		wp_die(
+			sprintf(
+				/* translators: %s: error message */
+				esc_html__( 'Error activating WebEquipe PDF Search: %s', 'webequipe-pdf-search' ),
+				esc_html( $e->getMessage() )
+			)
+		);
+	} catch ( Error $e ) {
+		ob_end_clean();
+		wp_die(
+			sprintf(
+				/* translators: %s: error message */
+				esc_html__( 'Fatal error activating WebEquipe PDF Search: %s', 'webequipe-pdf-search' ),
+				esc_html( $e->getMessage() )
+			)
+		);
+	}
+
+	// Clean any unexpected output and end buffering.
+	ob_end_clean();
+}
+
+/**
+ * The code that runs during plugin deactivation.
+ *
+ * @since 1.0.0
+ * @return void
+ */
+function webequipe_pdf_search_deactivate() {
+	// Load Database class if not already loaded.
+	if ( ! class_exists( 'WebEquipe\PDFSearch\Database' ) ) {
+		$database_file = WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-database.php';
+		if ( file_exists( $database_file ) ) {
+			require_once $database_file;
+		}
+	}
+
+	// Unschedule cron events.
+	wp_clear_scheduled_hook( 'webequipe_pdf_search_background_index' );
+}
+
+register_activation_hook( __FILE__, 'webequipe_pdf_search_activate' );
+register_deactivation_hook( __FILE__, 'webequipe_pdf_search_deactivate' );
+
+/**
+ * Begins execution of the plugin.
+ *
+ * @since 1.0.0
+ * @return void
+ */
+function webequipe_pdf_search_run() {
+	// Check PHP version.
+	if ( version_compare( PHP_VERSION, '7.4', '<' ) ) {
+		add_action(
+			'admin_notices',
+			function () {
+				echo '<div class="notice notice-error"><p>';
+				echo esc_html__( 'WebEquipe PDF Search requires PHP 7.4 or higher. Please upgrade your PHP version.', 'webequipe-pdf-search' );
+				echo '</p></div>';
+			}
+		);
+		return;
+	}
+
+	// Check WordPress version.
+	if ( version_compare( get_bloginfo( 'version' ), '5.8', '<' ) ) {
+		add_action(
+			'admin_notices',
+			function () {
+				echo '<div class="notice notice-error"><p>';
+				echo esc_html__( 'WebEquipe PDF Search requires WordPress 5.8 or higher. Please upgrade WordPress.', 'webequipe-pdf-search' );
+				echo '</p></div>';
+			}
+		);
+		return;
+	}
+
+	// Load Composer autoloader.
+	if ( file_exists( WEBEQUIPE_PDF_SEARCH_DIR . 'vendor/autoload.php' ) ) {
+		require_once WEBEQUIPE_PDF_SEARCH_DIR . 'vendor/autoload.php';
+	} else {
+		add_action(
+			'admin_notices',
+			function () {
+				echo '<div class="notice notice-error"><p>';
+				echo esc_html__( 'WebEquipe PDF Search: Required dependencies are missing. Please reinstall the plugin.', 'webequipe-pdf-search' );
+				echo '</p></div>';
+			}
+		);
+		return;
+	}
+
+	// Load plugin classes (use require_once to prevent redeclaration).
+	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-database.php';
+	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/functions.php';
+	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-pdf-indexer.php';
+	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-pdf-search.php';
+	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-admin-settings.php';
+	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-public-display.php';
+	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-search-template.php';
+
+	// Initialize classes after WordPress is fully loaded.
+	add_action(
+		'plugins_loaded',
+		function () {
+			// Initialize classes.
+			new WebEquipe\PDFSearch\PDF_Indexer();
+			new WebEquipe\PDFSearch\PDF_Search();
+			new WebEquipe\PDFSearch\Admin_Settings();
+			new WebEquipe\PDFSearch\Public_Display();
+			new WebEquipe\PDFSearch\Search_Template();
+		},
+		10
+	);
+}
+
+webequipe_pdf_search_run();
