@@ -3,7 +3,7 @@ Contributors: webequipe, codersbucket
 Tags: pdf, search, document search, full-text search, media search
 Requires at least: 6.2
 Tested up to: 6.9
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -13,6 +13,10 @@ Search inside your PDF documents. Index text-based PDFs and show their content i
 == Description ==
 
 **WebEquipe PDF Search** indexes your PDF files and makes their text searchable. When visitors search your site, they see results from both your posts/pages and the content inside your PDFs.
+
+= Video =
+
+Watch the setup and usage guide: [https://www.youtube.com/watch?v=YKdGUjkK4bA](https://www.youtube.com/watch?v=YKdGUjkK4bA)
 
 = Supported PDFs =
 
@@ -147,8 +151,15 @@ The plugin stores extracted PDF text and metadata in a custom database table and
 5. Bulk actions – Index, Unindex, Include, Exclude
 6. Search results – PDFs with icon, size, page count, excerpts
 7. Shortcode search form on a page
+8. Attachment page – index status and re-index option
 
 == Changelog ==
+
+= 1.0.1 =
+* Block theme and theme compatibility: PDF meta shows in block themes (e.g. Twenty Twenty-Four/Five) and themes without excerpt block; no duplicate preview or double meta (Astra/Elementor).
+* Theme-agnostic CSS: only `webequipe-pdf-*` classes; improved preview/meta sizing and alignment.
+* "Show Author" setting to show uploader name in result meta; Avada compatibility for PDF excerpts.
+* Help page and PHPCS/compliance updates.
 
 = 1.0.0 =
 * Initial release
@@ -163,6 +174,9 @@ The plugin stores extracted PDF text and metadata in a custom database table and
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Theme compatibility, duplicate preview/meta fixes, Show Author option, Avada support.
 
 = 1.0.0 =
 First release. After activation, go to Settings → PDF Search and click "Re-index All PDFs" to index existing PDFs. Use Exclude on any PDF you want to keep out of search.

@@ -239,6 +239,18 @@ class Admin_Settings {
 		);
 
 		add_settings_field(
+			'show_author',
+			__( 'Show Author', 'webequipe-pdf-search' ),
+			array( $this, 'render_checkbox_field' ),
+			'webequipe-pdf-search',
+			'webequipe_pdf_search_display',
+			array(
+				'field' => 'show_author',
+				'label' => __( 'Display uploader/author in search result meta (e.g. Author: Name)', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
 			'show_preview',
 			__( 'Show PDF Preview', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
@@ -247,6 +259,18 @@ class Admin_Settings {
 			array(
 				'field' => 'show_preview',
 				'label' => __( 'Display PDF thumbnail preview in search results', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'show_summary',
+			__( 'Show Summary Text', 'webequipe-pdf-search' ),
+			array( $this, 'render_checkbox_field' ),
+			'webequipe-pdf-search',
+			'webequipe_pdf_search_display',
+			array(
+				'field' => 'show_summary',
+				'label' => __( 'Display summary/snippet text in search results', 'webequipe-pdf-search' ),
 			)
 		);
 
@@ -333,7 +357,7 @@ class Admin_Settings {
 		$sanitized = array();
 
 		// Boolean fields.
-		$boolean_fields = array( 'enable_indexing', 'enable_search', 'show_pdf_icon', 'show_file_size', 'show_page_count', 'show_modified_date', 'show_preview', 'enable_debug', 'enable_background', 'delete_on_uninstall' );
+		$boolean_fields = array( 'enable_indexing', 'enable_search', 'show_pdf_icon', 'show_file_size', 'show_page_count', 'show_modified_date', 'show_author', 'show_preview', 'show_summary', 'enable_debug', 'enable_background', 'delete_on_uninstall' );
 		foreach ( $boolean_fields as $field ) {
 			$sanitized[ $field ] = isset( $input[ $field ] ) ? (bool) $input[ $field ] : false;
 		}

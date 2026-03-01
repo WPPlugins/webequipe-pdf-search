@@ -23,9 +23,11 @@
 	font-size: 1.1em;
 }
 
-/* PDF Result Items */
+/* PDF Result Items - block layout so meta/preview align under title (block themes e.g. Twenty Twenty-Five) */
 .webequipe-pdf-result {
+	display: block;
 	position: relative;
+	width: 100%;
 	padding-left: 50px;
 	margin-bottom: 20px;
 	padding-bottom: 20px;
@@ -33,10 +35,42 @@
 	transition: background-color 0.2s ease;
 	cursor: pointer;
 	list-style: none;
+	overflow: hidden;
+	min-height: 0;
+	box-sizing: border-box;
+}
+
+/* Meta/content box: same left margin as title so they align */
+.webequipe-pdf-result .webequipe-pdf-search-result-content {
+	display: block !important;
+	width: 100% !important;
+	min-width: 0;
+	max-width: 100%;
+	clear: both;
+	box-sizing: border-box;
+	margin: 0 0 10px 0;
+	margin-top: 8px;
+	margin-left: 0 !important;
+	padding-left: 0 !important;
+}
+
+/* Thumbnail size (block themes e.g. Twenty Twenty-Five override without !important) */
+.webequipe-pdf-result .webequipe-pdf-preview-wrapper {
+	max-width: 220px !important;
+	max-height: 280px !important;
+	width: 220px !important;
+}
+
+.webequipe-pdf-result .webequipe-pdf-preview {
+	max-width: 220px !important;
+	max-height: 280px !important;
+	width: 100% !important;
+	height: auto !important;
+	object-fit: contain;
 }
 
 .webequipe-pdf-result:hover {
-	background-color: #f9f9f9;
+	background-color: rgba(0, 0, 0, 0.03);
 }
 
 .webequipe-pdf-result a {
@@ -45,9 +79,11 @@
 	display: block;
 }
 
+/* Title: same left margin as meta so they align (override theme margin) */
 .webequipe-pdf-result h2,
 .webequipe-pdf-result h3 {
 	margin: 0 0 10px 0;
+	margin-left: 0 !important;
 	font-size: 1.2em;
 }
 
@@ -65,9 +101,38 @@
 	text-decoration: underline;
 }
 
+/* Wrapper for PDF search result content (meta + excerpt). clear: both keeps this block
+   below the theme's author/date line so that line stays on one line instead of wrapping. */
+.webequipe-pdf-search-result-content {
+	display: block;
+	margin-top: 8px;
+	clear: both;
+}
+
+/* Title line: keep PDF icon and title text on same line; allow title to wrap (theme compatibility e.g. Avada) */
+/* Icon stays at top when title wraps so the heading starts at the icon. */
+.webequipe-pdf-title-line {
+	display: inline-flex;
+	align-items: flex-start;
+	flex-wrap: nowrap;
+	gap: 8px;
+	vertical-align: top;
+	max-width: 100%;
+}
+
+/* Let title text wrap to multiple lines instead of truncating or breaking layout */
+.webequipe-pdf-title-line,
+h1 .webequipe-pdf-title-line,
+h2 .webequipe-pdf-title-line,
+h3 .webequipe-pdf-title-line {
+	word-wrap: break-word;
+	word-break: break-word;
+	overflow-wrap: break-word;
+}
+
 /* PDF Icon/Badge */
 .webequipe-pdf-icon {
-	position: absolute;
+	position: relative;
 	left: 0;
 	top: 0;
 	width: 20px;
@@ -77,6 +142,17 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
+}
+
+/* Inline icon (in title): stay on same line as title text */
+.webequipe-pdf-icon--inline {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-self: flex-start;
+	vertical-align: top;
+	width: 1em;
+	height: 1em;
+	font-size: 1em;
 }
 
 .webequipe-pdf-icon img,
@@ -103,25 +179,36 @@
 	font-size: 28px;
 }
 
-/* File Meta Information */
+/* File Meta Information - no left margin so meta aligns with file title */
 .webequipe-pdf-meta {
 	font-size: 0.9em;
-	color: #666;
-	margin-top: 5px;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	align-items: center;
+	color: #555;
+	margin: 0;
+	margin-top: 8px;
+	margin-bottom: 0;
+	margin-left: 0;
+	padding-left: 0;
+	display: block;
+	line-height: 1.7;
+	max-width: 100%;
+	overflow-wrap: break-word;
+	word-wrap: break-word;
+	word-break: break-word;
+}
+
+/* In theme cards, meta inherits so it stays visible on both light and dark cards */
+.webequipe-pdf-search-result-content .webequipe-pdf-meta {
+	color: inherit;
 }
 
 .webequipe-pdf-meta-item {
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
+	display: inline;
+	white-space: nowrap;
 }
 
 .webequipe-pdf-meta-sep {
 	color: #b0b0b0;
+	margin: 0 4px;
 }
 
 .webequipe-pdf-meta .webequipe-pdf-icon {
@@ -142,48 +229,46 @@
 	display: block;
 }
 
-/* Search Excerpts */
+/* Search Excerpts / summary */
 .webequipe-pdf-excerpt {
 	margin-top: 10px;
 	line-height: 1.6;
-	color: #555;
-	display: -webkit-box;
-	-webkit-line-clamp: 3;
-	-webkit-box-orient: vertical;
-	overflow: hidden;
+	color: #444;
+	display: block;
+	max-width: 100%;
+	max-height: none;
+	-webkit-line-clamp: unset;
+	-webkit-box-orient: unset;
+	overflow-wrap: break-word;
+	word-wrap: break-word;
+	overflow: visible;
 }
 
-/* PDF Preview Thumbnail */
+/* In theme cards, excerpt inherits so it stays visible on both light and dark cards */
+.webequipe-pdf-search-result-content .webequipe-pdf-excerpt {
+	color: inherit;
+}
+
+/* PDF Preview Thumbnail - constrained so it never shows full page (block themes) */
 .webequipe-pdf-preview-wrapper {
+	display: block;
 	margin-top: 10px;
 	margin-bottom: 10px;
-	max-width: 220px;
+	max-width: 220px !important;
+	max-height: 280px !important;
+	width: 220px;
 }
 
 .webequipe-pdf-preview {
 	display: block;
-	width: 100%;
-	height: auto;
+	max-width: 220px !important;
+	max-height: 280px !important;
+	width: 100% !important;
+	height: auto !important;
 	border: 1px solid #e0e0e0;
 	border-radius: 4px;
 	background: #fff;
 	object-fit: contain;
-}
-
-/* Hide theme post date blocks in PDF results */
-.webequipe-pdf-result .wp-block-post-date,
-.webequipe-pdf-result .entry-date,
-.webequipe-pdf-result .posted-on {
-	display: none;
-}
-
-/* Hide WordPress default search results when PDF-only search is active */
-body.webequipe-pdf-search-active .site-main > article:not(.webequipe-pdf-result),
-body.webequipe-pdf-search-active main > article:not(.webequipe-pdf-result),
-body.webequipe-pdf-search-active .content-area > article:not(.webequipe-pdf-result),
-body.webequipe-pdf-search-active .entry-content > article:not(.webequipe-pdf-result),
-body.webequipe-pdf-search-active article:not(.webequipe-pdf-result) {
-	display: none !important;
 }
 
 /* Pagination */
@@ -236,43 +321,12 @@ body.webequipe-pdf-search-active article:not(.webequipe-pdf-result) {
 	cursor: default;
 }
 
-/* Hide theme-native pagination on PDF-only search pages so only plugin pagination shows */
-body.webequipe-pdf-search-active .navigation.pagination,
-body.webequipe-pdf-search-active nav.pagination,
-body.webequipe-pdf-search-active .wp-block-query-pagination,
-body.webequipe-pdf-search-active .wp-block-kubio-pagination-numbers,
-body.webequipe-pdf-search-active .wp-block-kubio-query-pagination__inner {
-	display: none !important;
-}
-
-/* Hide theme-native pagination on PDF-only search pages so only plugin pagination shows */
-body.webequipe-pdf-search-active .navigation.pagination,
-body.webequipe-pdf-search-active nav.pagination,
-body.webequipe-pdf-search-active .wp-block-query-pagination,
-body.webequipe-pdf-search-active .wp-block-kubio-pagination-numbers,
-body.webequipe-pdf-search-active .wp-block-kubio-query-pagination__inner {
-	display: none !important;
-}
-
 /* Highlighted Search Terms */
 .webequipe-pdf-excerpt mark {
 	background-color: #ffeb3b;
 	font-weight: bold;
 	padding: 0 2px;
 	color: inherit;
-}
-
-/* Block-theme (Kubio) search layout: prepend PDF icon before our meta text in excerpt */
-body.webequipe-pdf-search-active .webequipe-pdf-result .wp-block-post-excerpt__excerpt::before {
-	content: '';
-	display: inline-block;
-	width: 16px;
-	height: 16px;
-	margin-right: 6px;
-	background-image: url('../assets/icon-pdf.svg');
-	background-size: contain;
-	background-repeat: no-repeat;
-	vertical-align: middle;
 }
 
 /* Search Form Styling */
@@ -393,7 +447,7 @@ body.webequipe-pdf-search-active .webequipe-pdf-result .wp-block-post-excerpt__e
 	}
 
 	.webequipe-pdf-result:hover {
-		background-color: #2a2a2a;
+		background-color: rgba(255, 255, 255, 0.05);
 	}
 
 	.webequipe-pdf-meta {
@@ -440,4 +494,14 @@ body.webequipe-pdf-search-active .webequipe-pdf-result .wp-block-post-excerpt__e
 
 [dir="rtl"] .webequipe-pdf-search-form {
 	direction: rtl;
+}
+
+/*
+ * When "Display PDF thumbnail preview" is unchecked, some themes (e.g. Avada Classic)
+ * still show the featured image in search results via their own template. This hides
+ * that image only for PDF/attachment results on the search page.
+ */
+body.webequipe-pdf-preview-off.search .attachment .fusion-post-card-image,
+body.webequipe-pdf-preview-off.search .attachment .fusion-post-card-image img {
+	display: none !important;
 }

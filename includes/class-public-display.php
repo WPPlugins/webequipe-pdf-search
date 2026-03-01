@@ -110,11 +110,11 @@ class Public_Display {
 	 * @return int
 	 */
 	private function get_query_int( $key, $fallback = 0 ) {
-		$value = filter_input( INPUT_GET, $key, FILTER_SANITIZE_NUMBER_INT );
-		if ( null === $value || '' === $value ) {
+		$value = filter_input( INPUT_GET, $key, FILTER_VALIDATE_INT );
+		if ( false === $value || null === $value ) {
 			return $fallback;
 		}
-		return absint( $value );
+		return $value;
 	}
 
 	/**
@@ -542,9 +542,17 @@ class Public_Display {
 					?>
 					<li class="webequipe-pdf-result">
 						<h3 class="webequipe-pdf-title">
-							<a href="<?php echo esc_url( $permalink ); ?>">
-								<?php echo esc_html( get_the_title( $post->ID ) ); ?>
-							</a>
+							<span class="webequipe-pdf-title-line">
+								<?php if ( ! empty( $settings['show_pdf_icon'] ) ) : ?>
+									<?php $icon = webequipe_pdf_search_get_icon(); ?>
+									<?php if ( $icon ) : ?>
+										<span class="webequipe-pdf-icon webequipe-pdf-icon--inline"><?php echo wp_kses_post( $icon ); ?></span>
+									<?php endif; ?>
+								<?php endif; ?>
+								<a href="<?php echo esc_url( $permalink ); ?>">
+									<?php echo esc_html( webequipe_pdf_search_get_display_title( get_the_title( $post->ID ) ) ); ?>
+								</a>
+							</span>
 						</h3>
 						<?php echo wp_kses_post( $this->render_pdf_meta_line( $post, $pdf_data, $settings ) ); ?>
 						<?php echo wp_kses_post( $this->render_pdf_preview( $post, $settings ) ); ?>
@@ -692,12 +700,14 @@ class Public_Display {
 	 */
 	private function render_pdf_meta_line( $post, $pdf_data, $settings ) {
 		$meta_items = array();
-		$icon_html  = '';
 
-		if ( ! empty( $settings['show_pdf_icon'] ) && true === $settings['show_pdf_icon'] ) {
-			$icon = webequipe_pdf_search_get_icon();
-			if ( ! empty( $icon ) ) {
-				$icon_html = '<span class="webequipe-pdf-icon">' . $icon . '</span>';
+		if ( ! empty( $settings['show_author'] ) && $settings['show_author'] ) {
+			$author_id = (int) $post->post_author;
+			if ( $author_id > 0 ) {
+				$author_name = get_the_author_meta( 'display_name', $author_id );
+				if ( '' !== $author_name ) {
+					$meta_items[] = '<span class="webequipe-pdf-meta-item">' . esc_html__( 'Author', 'webequipe-pdf-search' ) . ': ' . esc_html( $author_name ) . '</span>';
+				}
 			}
 		}
 
@@ -722,12 +732,12 @@ class Public_Display {
 			}
 		}
 
-		if ( empty( $meta_items ) && empty( $icon_html ) ) {
+		if ( empty( $meta_items ) ) {
 			return '';
 		}
 
 		$meta_line = implode( ' <span class="webequipe-pdf-meta-sep">|</span> ', $meta_items );
-		return '<div class="webequipe-pdf-meta">' . $icon_html . $meta_line . '</div>';
+		return '<div class="webequipe-pdf-meta">' . $meta_line . '</div>';
 	}
 
 	/**
@@ -743,10 +753,12 @@ class Public_Display {
 			return '';
 		}
 
-		$thumbnail = wp_get_attachment_image( $post->ID, 'large', false, array( 'class' => 'webequipe-pdf-preview' ) );
-		if ( empty( $thumbnail ) ) {
+		$preview_url = webequipe_pdf_search_get_preview_image_url( $post->ID );
+		if ( '' === $preview_url ) {
 			return '';
 		}
+
+		$thumbnail = '<img class="webequipe-pdf-preview" src="' . esc_url( $preview_url ) . '" alt="' . esc_attr__( 'PDF preview', 'webequipe-pdf-search' ) . '" loading="lazy" decoding="async" />';
 
 		return '<div class="webequipe-pdf-preview-wrapper">' . $thumbnail . '</div>';
 	}
@@ -761,6 +773,14 @@ class Public_Display {
 	public function add_pdf_search_body_class( $classes ) {
 		if ( is_search() && $this->is_pdf_only_search() ) {
 			$classes[] = 'webequipe-pdf-search-active';
+		}
+		// When "Display PDF thumbnail preview" is off on search, themes (e.g. Avada) may still
+		// show the featured image via their own template. This class allows CSS to hide it.
+		if ( is_search() && ! is_admin() ) {
+			$settings = \WebEquipe\PDFSearch\Database::get_settings();
+			if ( empty( $settings['show_preview'] ) || true !== $settings['show_preview'] ) {
+				$classes[] = 'webequipe-pdf-preview-off';
+			}
 		}
 		return $classes;
 	}

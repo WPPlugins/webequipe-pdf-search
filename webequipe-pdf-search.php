@@ -2,8 +2,8 @@
 /**
  * Plugin Name: WebEquipe PDF Search
  * Description: Indexes PDF files and integrates their content into WordPress search results
- * Version: 1.0.0
- * Author: webequipe, codersbucket
+ * Version: 1.0.1
+ * Author: WebEquipe
  * Plugin URI: https://webequipe.com/pdf-search/
  * Author URI: https://webequipe.com
  * License: GPLv2 or later
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Current plugin version.
  */
-define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '1.0.0' );
+define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '1.0.1' );
 
 /**
  * Plugin directory path.
@@ -193,6 +193,14 @@ function webequipe_pdf_search_run() {
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-public-display.php';
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-search-template.php';
 
+	// Avada: define fusion_get_post_content_excerpt before the theme loads so we can return
+	// our full HTML block for PDF results instead of Avada stripping/trimming it to plain text.
+	add_action(
+		'plugins_loaded',
+		'webequipe_pdf_search_avada_excerpt_compat',
+		1
+	);
+
 	// Initialize classes after WordPress is fully loaded.
 	add_action(
 		'plugins_loaded',
@@ -206,6 +214,45 @@ function webequipe_pdf_search_run() {
 		},
 		10
 	);
+}
+
+/**
+ * Avada compatibility: provide fusion_get_post_content_excerpt so PDF results show full block.
+ *
+ * Avada uses this function for grid/archive excerpts and strips HTML + truncates. By defining
+ * it before the theme (priority 1), we return our full post_content for PDF search results;
+ * for other posts we use the_excerpt() so normal excerpts still work.
+ *
+ * @since 1.0.1
+ */
+function webequipe_pdf_search_avada_excerpt_compat() {
+	if ( function_exists( 'fusion_get_post_content_excerpt' ) ) {
+		return;
+	}
+
+	/**
+	 * Avada excerpt function (defined here so theme skips defining it).
+	 *
+	 * @param int    $limit      Character limit (unused; signature required by Avada).
+	 * @param bool   $strip_html Whether to strip HTML (unused; signature required by Avada).
+	 * @param string $page_id    Optional page ID (unused; signature required by Avada).
+	 * @return string
+	 */
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound, Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed, Squiz.Commenting.FunctionComment.Missing -- Avada theme API; docblock above; name/signature fixed by theme.
+	function fusion_get_post_content_excerpt( $limit = 285, $strip_html = true, $page_id = '' ) {
+		global $post;
+		if ( ! $post ) {
+			return '';
+		}
+		// PDF search results: return full HTML block so Avada shows meta + preview + excerpt.
+		if ( is_search() && isset( $post->is_pdf_result ) && $post->is_pdf_result && ! empty( $post->post_content ) ) {
+			return $post->post_content;
+		}
+		// Other posts: use WordPress excerpt (same approach as Relevanssi/Avada docs).
+		ob_start();
+		the_excerpt();
+		return ob_get_clean();
+	}
 }
 
 webequipe_pdf_search_run();

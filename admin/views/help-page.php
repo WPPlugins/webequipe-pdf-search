@@ -82,23 +82,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<h4><?php esc_html_e( 'Show PDF Preview', 'webequipe-pdf-search' ); ?></h4>
 			<p><?php esc_html_e( 'When checked, a PDF thumbnail preview will be shown under the meta line in search results (if WordPress has generated a preview image).', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'Some themes (e.g. Avada Classic) use their own search results layout and may still show a featured image. When this option is unchecked, the plugin adds the body class webequipe-pdf-preview-off on the search page and includes CSS to hide the theme’s post card image for PDF results. If the image still appears, add custom CSS in your theme (e.g. Avada → Theme Options → Custom CSS) targeting your theme’s post card image when body has class webequipe-pdf-preview-off.', 'webequipe-pdf-search' ); ?></p>
 
 			<h3><?php esc_html_e( 'Customizing the Search Results List', 'webequipe-pdf-search' ); ?></h3>
 			<p><?php esc_html_e( 'You can control what appears in each PDF search result by using the "Search Display Options" settings (icon, file size, number of pages, last updated date, and preview).', 'webequipe-pdf-search' ); ?></p>
 
 			<h4><?php esc_html_e( 'Default Layout', 'webequipe-pdf-search' ); ?></h4>
-			<p><?php esc_html_e( 'Each PDF result is displayed in this order: Title, then the meta line (icon | size | pages | date), then the optional preview thumbnail.', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'Each PDF result: title (with icon), then meta line (e.g. Author, Size, Page, Date), then optional preview and summary.', 'webequipe-pdf-search' ); ?></p>
 
 			<h4><?php esc_html_e( 'Styling with CSS', 'webequipe-pdf-search' ); ?></h4>
-			<p><?php esc_html_e( 'If you want to change the look of the search result list, add CSS in Appearance → Customize → Additional CSS using these classes:', 'webequipe-pdf-search' ); ?></p>
-			<ul>
-				<li><code>.webequipe-pdf-result</code> - <?php esc_html_e( 'Entire PDF result item', 'webequipe-pdf-search' ); ?></li>
-				<li><code>.webequipe-pdf-meta</code> - <?php esc_html_e( 'Meta line under the title', 'webequipe-pdf-search' ); ?></li>
-				<li><code>.webequipe-pdf-meta-item</code> - <?php esc_html_e( 'Each meta item (Size, Page, Date)', 'webequipe-pdf-search' ); ?></li>
-				<li><code>.webequipe-pdf-icon</code> - <?php esc_html_e( 'PDF icon wrapper', 'webequipe-pdf-search' ); ?></li>
-				<li><code>.webequipe-pdf-preview-wrapper</code> - <?php esc_html_e( 'Preview container below the meta line', 'webequipe-pdf-search' ); ?></li>
-				<li><code>.webequipe-pdf-preview</code> - <?php esc_html_e( 'Preview image itself', 'webequipe-pdf-search' ); ?></li>
-			</ul>
+			<p><?php esc_html_e( 'To match your theme, add overrides in Appearance → Customize → Additional CSS. For the full list of CSS classes (form and results), see the shortcode section below.', 'webequipe-pdf-search' ); ?></p>
 
 			<h3><?php esc_html_e( 'Advanced Settings', 'webequipe-pdf-search' ); ?></h3>
 			<p><?php esc_html_e( 'These settings are for advanced users. Most websites work fine with the default values:', 'webequipe-pdf-search' ); ?></p>
@@ -122,17 +115,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<p><?php esc_html_e( 'At the bottom of the settings page, you\'ll find bulk action buttons:', 'webequipe-pdf-search' ); ?></p>
 			
 			<h4><?php esc_html_e( 'Re-index All PDFs', 'webequipe-pdf-search' ); ?></h4>
-			<p><?php esc_html_e( 'This button will index all PDFs in your media library that aren\'t excluded. Use this when:', 'webequipe-pdf-search' ); ?></p>
-			<ul>
-				<li><?php esc_html_e( 'You first install the plugin and want to index existing PDFs', 'webequipe-pdf-search' ); ?></li>
-				<li><?php esc_html_e( 'You\'ve updated PDF files and want to refresh the search index', 'webequipe-pdf-search' ); ?></li>
-				<li><?php esc_html_e( 'You want to re-index PDFs that were previously unindexed', 'webequipe-pdf-search' ); ?></li>
-			</ul>
-			<p><strong><?php esc_html_e( 'Note:', 'webequipe-pdf-search' ); ?></strong> <?php esc_html_e( 'This will skip any PDFs you\'ve marked as "Excluded" in the Media Library.', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'Indexes all PDFs in your media library (skips Excluded). Use after first install or to refresh the index. See Managing Your PDFs below for details.', 'webequipe-pdf-search' ); ?></p>
 			
 			<h4><?php esc_html_e( 'Clear Index', 'webequipe-pdf-search' ); ?></h4>
-			<p><?php esc_html_e( 'This button will remove all PDFs from the search index. Use this if you want to start fresh. After clearing, you\'ll need to click "Re-index All PDFs" to rebuild the index.', 'webequipe-pdf-search' ); ?></p>
-			<p><strong><?php esc_html_e( 'Warning:', 'webequipe-pdf-search' ); ?></strong> <?php esc_html_e( 'This action cannot be undone. All PDFs will need to be re-indexed.', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'Removes all PDFs from the search index. You must run "Re-index All PDFs" afterward to rebuild. This cannot be undone.', 'webequipe-pdf-search' ); ?></p>
 
 			<h4><?php esc_html_e( 'Manage PDFs Section', 'webequipe-pdf-search' ); ?></h4>
 			<p><?php esc_html_e( 'In the "Manage PDFs" section, you can scan your media library to see all PDFs and manage them individually or in bulk. After clicking "Scan PDFs", you\'ll see a list with the following bulk actions:', 'webequipe-pdf-search' ); ?></p>
@@ -298,10 +284,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<p><?php esc_html_e( 'Combines all customization options.', 'webequipe-pdf-search' ); ?></p>
 			
 			<h3><?php esc_html_e( 'Customizing the Appearance (Styling)', 'webequipe-pdf-search' ); ?></h3>
-			<p><?php esc_html_e( 'You can customize how the search form looks by adding CSS to your theme. Here are the main CSS classes you can style:', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'Add custom CSS in Appearance → Customize → Additional CSS. Use the classes below to style the form and results.', 'webequipe-pdf-search' ); ?></p>
 			
-			<h4><?php esc_html_e( 'Method 1: Add CSS to Your Theme', 'webequipe-pdf-search' ); ?></h4>
-			<p><?php esc_html_e( 'Go to Appearance → Customize → Additional CSS and add your custom styles:', 'webequipe-pdf-search' ); ?></p>
+			<h4><?php esc_html_e( 'Available CSS Classes', 'webequipe-pdf-search' ); ?></h4>
+			<p><?php esc_html_e( 'Override these in Additional CSS to match your theme. All use the webequipe-pdf- prefix.', 'webequipe-pdf-search' ); ?></p>
+			<ul>
+				<li><code>.webequipe-pdf-search-form-wrapper</code> — <?php esc_html_e( 'Form container', 'webequipe-pdf-search' ); ?></li>
+				<li><code>.webequipe-pdf-search-form</code> — <?php esc_html_e( 'Form element', 'webequipe-pdf-search' ); ?></li>
+				<li><code>.webequipe-pdf-search-input</code> — <?php esc_html_e( 'Search input field', 'webequipe-pdf-search' ); ?></li>
+				<li><code>.webequipe-pdf-search-submit</code> — <?php esc_html_e( 'Submit button', 'webequipe-pdf-search' ); ?></li>
+				<li><code>.webequipe-pdf-result</code> — <?php esc_html_e( 'Each result item', 'webequipe-pdf-search' ); ?></li>
+				<li><code>.webequipe-pdf-search-result-content</code> — <?php esc_html_e( 'Meta + preview + excerpt box', 'webequipe-pdf-search' ); ?></li>
+				<li><code>.webequipe-pdf-title-line</code> — <?php esc_html_e( 'Title and icon line', 'webequipe-pdf-search' ); ?></li>
+				<li><code>.webequipe-pdf-meta</code> — <?php esc_html_e( 'Meta line (Author, Size, Page, Date)', 'webequipe-pdf-search' ); ?></li>
+				<li><code>.webequipe-pdf-preview-wrapper</code> / <code>.webequipe-pdf-preview</code> — <?php esc_html_e( 'Preview thumbnail', 'webequipe-pdf-search' ); ?></li>
+				<li><code>.webequipe-pdf-excerpt</code> — <?php esc_html_e( 'Summary text', 'webequipe-pdf-search' ); ?></li>
+			</ul>
+			
+			<h4><?php esc_html_e( 'Example: Form styling', 'webequipe-pdf-search' ); ?></h4>
+			<p><?php esc_html_e( 'Add CSS in Additional CSS:', 'webequipe-pdf-search' ); ?></p>
 			<code>/* Customize search form wrapper */
 .webequipe-pdf-search-form-wrapper {
 	max-width: 600px;
@@ -322,30 +323,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	padding: 12px 30px;
 }</code>
 			
-			<h4><?php esc_html_e( 'Method 2: Use Custom Classes', 'webequipe-pdf-search' ); ?></h4>
-			<p><?php esc_html_e( 'Add custom classes to the shortcode and style them:', 'webequipe-pdf-search' ); ?></p>
+			<h4><?php esc_html_e( 'Shortcode with custom class', 'webequipe-pdf-search' ); ?></h4>
+			<p><?php esc_html_e( 'Add your own class via the shortcode, then style it:', 'webequipe-pdf-search' ); ?></p>
 			<code>[webequipe_pdf_search_form classes="my-custom-search"]</code>
-			<p><?php esc_html_e( 'Then add CSS:', 'webequipe-pdf-search' ); ?></p>
-			<code>.my-custom-search {
-	background: #f5f5f5;
-	padding: 20px;
-	border-radius: 10px;
-}
-
-.my-custom-search .webequipe-pdf-search-input {
-	/* Style the input within your custom class */
-}</code>
-			
-			<h4><?php esc_html_e( 'Available CSS Classes', 'webequipe-pdf-search' ); ?></h4>
-			<ul>
-				<li><code>.webequipe-pdf-search-form-wrapper</code> - <?php esc_html_e( 'Main container for the search form', 'webequipe-pdf-search' ); ?></li>
-				<li><code>.webequipe-pdf-search-form</code> - <?php esc_html_e( 'The search form element', 'webequipe-pdf-search' ); ?></li>
-				<li><code>.webequipe-pdf-search-input</code> - <?php esc_html_e( 'The search input field', 'webequipe-pdf-search' ); ?></li>
-				<li><code>.webequipe-pdf-search-submit</code> - <?php esc_html_e( 'The search submit button', 'webequipe-pdf-search' ); ?></li>
-				<li><code>.webequipe-pdf-result</code> - <?php esc_html_e( 'Individual PDF search result items', 'webequipe-pdf-search' ); ?></li>
-				<li><code>.webequipe-pdf-icon</code> - <?php esc_html_e( 'PDF icon/badge in search results', 'webequipe-pdf-search' ); ?></li>
-				<li><code>.webequipe-pdf-excerpt</code> - <?php esc_html_e( 'Search result excerpts', 'webequipe-pdf-search' ); ?></li>
-			</ul>
+			<p><?php esc_html_e( 'Then in Additional CSS:', 'webequipe-pdf-search' ); ?></p>
+			<code>.my-custom-search { background: #f5f5f5; padding: 20px; border-radius: 10px; }
+.my-custom-search .webequipe-pdf-search-input { /* your input styles */ }</code>
 			
 			<h4><?php esc_html_e( 'Quick Styling Example', 'webequipe-pdf-search' ); ?></h4>
 			<p><?php esc_html_e( 'Here\'s a complete example to make your search form look modern:', 'webequipe-pdf-search' ); ?></p>
@@ -382,8 +365,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	transform: translateY(-2px);
 	box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
 }</code>
-			
-			<p><strong><?php esc_html_e( 'Tip:', 'webequipe-pdf-search' ); ?></strong> <?php esc_html_e( 'All plugin CSS classes are prefixed with "webequipe-pdf-" to avoid conflicts with your theme. You can override any style by adding more specific CSS rules.', 'webequipe-pdf-search' ); ?></p>
 		</div>
 
 		<div class="card">

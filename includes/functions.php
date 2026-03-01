@@ -89,6 +89,68 @@ function webequipe_pdf_search_log( $message, $level = 'INFO' ) {
 }
 
 /**
+ * Get a display-friendly title for a PDF (replace underscores, strip .pdf).
+ *
+ * @since 1.0.1
+ * @param string $title Raw title (e.g. attachment title or filename).
+ * @return string
+ */
+function webequipe_pdf_search_get_display_title( $title ) {
+	$title = trim( (string) $title );
+	if ( '' === $title ) {
+		return $title;
+	}
+	if ( preg_match( '/\.pdf$/i', $title ) ) {
+		$title = preg_replace( '/\.pdf$/i', '', $title );
+	}
+	$title = str_replace( '_', ' ', $title );
+	$title = trim( $title );
+	return apply_filters( 'webequipe_pdf_search_display_title', $title );
+}
+
+/**
+ * Get a usable preview image URL for a PDF attachment.
+ * Tries multiple sizes and skips transparent/data-URI placeholders.
+ *
+ * @since 1.0.1
+ * @param int $attachment_id Attachment post ID.
+ * @return string Preview URL or empty string when unavailable.
+ */
+function webequipe_pdf_search_get_preview_image_url( $attachment_id ) {
+	$attachment_id = (int) $attachment_id;
+	if ( $attachment_id <= 0 ) {
+		return '';
+	}
+
+	$sizes = array( 'large', 'medium_large', 'medium', 'thumbnail', 'full' );
+	foreach ( $sizes as $size ) {
+		$url = wp_get_attachment_image_url( $attachment_id, $size );
+		if ( empty( $url ) || ! is_string( $url ) ) {
+			continue;
+		}
+		// Data URIs (e.g. transparent SVG placeholders) are not real thumbnails.
+		if ( strpos( $url, 'data:image/' ) === 0 ) {
+			continue;
+		}
+		return $url;
+	}
+
+	return '';
+}
+
+/**
+ * Check if an attachment has a real (non-placeholder) preview image for display.
+ * Returns false when WordPress only provides a data URI (e.g. transparent SVG placeholder).
+ *
+ * @since 1.0.1
+ * @param int $attachment_id Attachment post ID.
+ * @return bool True if a usable preview image URL exists.
+ */
+function webequipe_pdf_search_has_preview_image( $attachment_id ) {
+	return '' !== webequipe_pdf_search_get_preview_image_url( $attachment_id );
+}
+
+/**
  * Template tag: Get PDF icon
  *
  * @since 1.0.0
