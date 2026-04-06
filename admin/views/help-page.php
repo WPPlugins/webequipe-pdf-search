@@ -103,7 +103,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<p><?php esc_html_e( 'This controls how much server memory (RAM) the plugin can use when processing PDFs. The default is 256M (256 megabytes). Only change this if you\'re experiencing memory errors or if you have very large PDFs. Most users should leave this at the default.', 'webequipe-pdf-search' ); ?></p>
 			
 			<h4><?php esc_html_e( 'Processing Timeout', 'webequipe-pdf-search' ); ?></h4>
-			<p><?php esc_html_e( 'This is the maximum time (in seconds) the plugin will spend processing a single PDF before giving up. The default is 60 seconds. If you have very large or complex PDFs that timeout, you can increase this number. Most users should leave this at the default.', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'This is the maximum time (in seconds) the plugin will spend processing a single PDF before giving up. The default is 60 seconds. The plugin asks PHP to allow this much time per PDF during indexing (many hosts default PHP to 30 seconds otherwise). If indexing still stops early, your host may enforce a lower server limit—ask them to raise max_execution_time or use a smaller batch size. Most users should leave this at the default.', 'webequipe-pdf-search' ); ?></p>
 			
 			<h4><?php esc_html_e( 'Enable Background Processing', 'webequipe-pdf-search' ); ?></h4>
 			<p><?php esc_html_e( 'When enabled, large PDFs (over 10MB) will be processed in the background instead of immediately. This prevents your website from slowing down when uploading large files. We recommend keeping this enabled.', 'webequipe-pdf-search' ); ?></p>

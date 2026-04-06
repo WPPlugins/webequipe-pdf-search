@@ -170,10 +170,14 @@ class PDF_Indexer {
 			return false;
 		}
 
+		$settings = Database::get_settings();
+		$per_pdf  = isset( $settings['processing_timeout'] ) ? (int) $settings['processing_timeout'] : 60;
+		$per_pdf  = max( 10, min( 300, $per_pdf ) );
+		// Reset timer per PDF so batch AJAX gets full allowance each item (PHP default often 30s).
+		webequipe_pdf_search_set_indexing_time_limit( $per_pdf + 30 );
+
 		// Fire action before indexing.
 		do_action( 'webequipe_pdf_search_before_index', $attachment_id );
-
-		$settings = Database::get_settings();
 
 		$file_path = get_attached_file( $attachment_id );
 
@@ -186,21 +190,9 @@ class PDF_Indexer {
 			return false;
 		}
 
-		// Verify PDF signature with WP_Filesystem for compatibility.
-		$header = false;
-		global $wp_filesystem;
-		if ( ! function_exists( 'WP_Filesystem' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-		WP_Filesystem();
-		if ( isset( $wp_filesystem ) && is_object( $wp_filesystem ) && method_exists( $wp_filesystem, 'get_contents' ) ) {
-			$header = $wp_filesystem->get_contents( $file_path );
-			if ( false !== $header && strlen( $header ) >= 4 ) {
-				$header = substr( $header, 0, 4 );
-			} else {
-				$header = false;
-			}
-		}
+		// Read first bytes directly — WP_Filesystem may use FTP and fatals in admin-ajax when unconnected.
+		$raw    = file_get_contents( $file_path, false, null, 0, 4 );
+		$header = ( false !== $raw && strlen( $raw ) >= 4 ) ? substr( $raw, 0, 4 ) : false;
 
 		if ( false === $header || '%PDF' !== $header ) {
 			$error = __( 'Invalid PDF file format or file is not readable.', 'webequipe-pdf-search' );

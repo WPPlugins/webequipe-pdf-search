@@ -18,6 +18,26 @@ if ( defined( 'WEBEQUIPE_PDF_SEARCH_FUNCTIONS_LOADED' ) ) {
 }
 
 /**
+ * Extend max execution time for indexing (Processing Timeout setting; PHP default is often 30s).
+ *
+ * @since 1.0.2
+ * @param int $seconds Seconds allowed from this call; values above 7200 are capped.
+ * @return void
+ */
+function webequipe_pdf_search_set_indexing_time_limit( $seconds ) {
+	$seconds = (int) $seconds;
+	if ( $seconds < 1 ) {
+		return;
+	}
+
+	$seconds = min( 7200, $seconds );
+
+	if ( function_exists( 'set_time_limit' ) ) {
+		@set_time_limit( $seconds );
+	}
+}
+
+/**
  * Logging function
  *
  * @since 1.0.0
@@ -44,27 +64,20 @@ function webequipe_pdf_search_log( $message, $level = 'INFO' ) {
 	// Fire action for external logging integrations.
 	do_action( 'webequipe_pdf_search_log', $message, $level, $timestamp );
 
-	// When plugin debug is enabled, also write to wp-content/debug.log using WP_Filesystem.
+	// When plugin debug is enabled, also write to wp-content/debug.log.
+	// Avoid WP_Filesystem here: if FS_METHOD is FTP/SSH, exists() can run with no live connection and fatally error.
 	if ( $debug_enabled ) {
-		global $wp_filesystem;
-		if ( ! function_exists( 'WP_Filesystem' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-		WP_Filesystem();
+		$log_file = trailingslashit( WP_CONTENT_DIR ) . 'debug.log';
+		$line     = 'WebEquipe PDF Search: ' . $formatted . PHP_EOL;
+		$log_dir  = dirname( $log_file );
 
-		if ( isset( $wp_filesystem ) && is_object( $wp_filesystem ) ) {
-			$log_file = trailingslashit( WP_CONTENT_DIR ) . 'debug.log';
-			$line     = 'WebEquipe PDF Search: ' . $formatted . PHP_EOL;
+		$can_write = ( is_file( $log_file ) && is_writable( $log_file ) )
+			|| ( is_dir( $log_dir ) && is_writable( $log_dir ) );
 
-			// Get existing content and append.
-			$existing = '';
-			if ( $wp_filesystem->exists( $log_file ) ) {
-				$existing = $wp_filesystem->get_contents( $log_file );
-				if ( false === $existing ) {
-					$existing = '';
-				}
-			}
-			$wp_filesystem->put_contents( $log_file, $existing . $line, FS_CHMOD_FILE );
+		if ( $can_write ) {
+			file_put_contents( $log_file, $line, FILE_APPEND | LOCK_EX );
+		} else {
+			error_log( 'WebEquipe PDF Search: ' . $formatted );
 		}
 	}
 

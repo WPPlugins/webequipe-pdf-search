@@ -1,9 +1,9 @@
 === WebEquipe PDF Search ===
-Contributors: webequipe, codersbucket
+Contributors: webequipe, bdsarwar
 Tags: pdf, search, document search, full-text search, media search
 Requires at least: 6.2
 Tested up to: 6.9
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -16,7 +16,7 @@ Search inside your PDF documents. Index text-based PDFs and show their content i
 
 = Video =
 
-Watch the setup and usage guide: [https://www.youtube.com/watch?v=YKdGUjkK4bA](https://www.youtube.com/watch?v=YKdGUjkK4bA)
+Watch the setup and usage guide: [youtube https://www.youtube.com/watch?v=YKdGUjkK4bA]
 
 = Supported PDFs =
 
@@ -155,6 +155,11 @@ The plugin stores extracted PDF text and metadata in a custom database table and
 
 == Changelog ==
 
+= 1.0.2 =
+* Indexing and debug log: avoid WordPress filesystem/FTP on direct file reads (fewer crashes on bulk re-index with **Debug Logging** on).
+* **Processing Timeout** now applies per PDF during indexing (typical 30s PHP limit workaround).
+* Help: short note on **Processing Timeout** and host limits.
+
 = 1.0.1 =
 * Block theme and theme compatibility: PDF meta shows in block themes (e.g. Twenty Twenty-Four/Five) and themes without excerpt block; no duplicate preview or double meta (Astra/Elementor).
 * Theme-agnostic CSS: only `webequipe-pdf-*` classes; improved preview/meta sizing and alignment.
@@ -174,6 +179,9 @@ The plugin stores extracted PDF text and metadata in a custom database table and
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+Indexing and timeout reliability fixes. Recommended update.
 
 = 1.0.1 =
 Theme compatibility, duplicate preview/meta fixes, Show Author option, Avada support.
