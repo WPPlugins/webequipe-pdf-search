@@ -64,22 +64,8 @@ function webequipe_pdf_search_log( $message, $level = 'INFO' ) {
 	// Fire action for external logging integrations.
 	do_action( 'webequipe_pdf_search_log', $message, $level, $timestamp );
 
-	// When plugin debug is enabled, also write to wp-content/debug.log.
-	// Avoid WP_Filesystem here: if FS_METHOD is FTP/SSH, exists() can run with no live connection and fatally error.
-	if ( $debug_enabled ) {
-		$log_file = trailingslashit( WP_CONTENT_DIR ) . 'debug.log';
-		$line     = 'WebEquipe PDF Search: ' . $formatted . PHP_EOL;
-		$log_dir  = dirname( $log_file );
-
-		$can_write = ( is_file( $log_file ) && is_writable( $log_file ) )
-			|| ( is_dir( $log_dir ) && is_writable( $log_dir ) );
-
-		if ( $can_write ) {
-			file_put_contents( $log_file, $line, FILE_APPEND | LOCK_EX );
-		} else {
-			error_log( 'WebEquipe PDF Search: ' . $formatted );
-		}
-	}
+	// Keep logs inside WordPress-managed storage/hooks to avoid direct filesystem writes.
+	// This preserves compatibility on hosts using FTP/SSH filesystem methods.
 
 	// Store errors and warnings (and debug info when enabled) in database.
 	$stored_levels = array( 'ERROR', 'WARNING' );

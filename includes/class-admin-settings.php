@@ -50,22 +50,106 @@ class Admin_Settings {
 	 * @return void
 	 */
 	public function add_settings_page() {
-		add_options_page(
+		$icon_png_path = WEBEQUIPE_PDF_SEARCH_DIR . 'assets/icon.png';
+		$icon_svg_path = WEBEQUIPE_PDF_SEARCH_DIR . 'assets/icon-pdf.svg';
+		$icon_url      = 'dashicons-media-document';
+
+		if ( file_exists( $icon_png_path ) ) {
+			$icon_url = WEBEQUIPE_PDF_SEARCH_URL . 'assets/icon.png';
+		} elseif ( file_exists( $icon_svg_path ) ) {
+			$icon_svg = file_get_contents( $icon_svg_path );
+			if ( $icon_svg ) {
+				$icon_url = 'data:image/svg+xml;base64,' . base64_encode( $icon_svg );
+			}
+		}
+
+		add_menu_page(
 			__( 'WebEquipe PDF Search', 'webequipe-pdf-search' ),
 			__( 'PDF Search', 'webequipe-pdf-search' ),
 			'manage_options',
 			'webequipe-pdf-search',
+			array( $this, 'render_dashboard_page' ),
+			$icon_url,
+			25
+		);
+
+		add_submenu_page(
+			'webequipe-pdf-search',
+			__( 'WebEquipe PDF Search - Dashboard', 'webequipe-pdf-search' ),
+			__( 'Dashboard', 'webequipe-pdf-search' ),
+			'manage_options',
+			'webequipe-pdf-search',
+			array( $this, 'render_dashboard_page' )
+		);
+
+		add_submenu_page(
+			'webequipe-pdf-search',
+			__( 'WebEquipe PDF Search - Settings', 'webequipe-pdf-search' ),
+			__( 'Settings', 'webequipe-pdf-search' ),
+			'manage_options',
+			'webequipe-pdf-search-settings',
 			array( $this, 'render_settings_page' )
 		);
 
 		add_submenu_page(
-			'options-general.php',
-			__( 'PDF Search Help', 'webequipe-pdf-search' ),
-			__( 'PDF Search Help', 'webequipe-pdf-search' ),
+			'webequipe-pdf-search',
+			__( 'WebEquipe PDF Search - Manage PDFs', 'webequipe-pdf-search' ),
+			__( 'Manage PDFs', 'webequipe-pdf-search' ),
+			'manage_options',
+			'webequipe-pdf-search-manage',
+			array( $this, 'render_manage_page' )
+		);
+
+		add_submenu_page(
+			'webequipe-pdf-search',
+			__( 'WebEquipe PDF Search - Help', 'webequipe-pdf-search' ),
+			__( 'Help', 'webequipe-pdf-search' ),
 			'manage_options',
 			'webequipe-pdf-search-help',
 			array( $this, 'render_help_page' )
 		);
+	}
+
+	/**
+	 * Render dashboard page
+	 *
+	 * @since 1.1.0
+	 * @return void
+	 */
+	public function render_dashboard_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$dashboard_view = WEBEQUIPE_PDF_SEARCH_DIR . 'admin/views/dashboard-page.php';
+		if ( file_exists( $dashboard_view ) ) {
+			include $dashboard_view;
+			return;
+		}
+
+		// Fallback for partial/older installations where the new view file is missing.
+		$this->render_settings_page();
+	}
+
+	/**
+	 * Render manage PDFs page
+	 *
+	 * @since 1.1.0
+	 * @return void
+	 */
+	public function render_manage_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$manage_view = WEBEQUIPE_PDF_SEARCH_DIR . 'admin/views/manage-page.php';
+		if ( file_exists( $manage_view ) ) {
+			include $manage_view;
+			return;
+		}
+
+		// Fallback for partial/older installations where the new view file is missing.
+		$this->render_settings_page();
 	}
 
 	/**
@@ -102,14 +186,14 @@ class Admin_Settings {
 			'webequipe_pdf_search_general',
 			__( 'General Settings', 'webequipe-pdf-search' ),
 			array( $this, 'render_section_description' ),
-			'webequipe-pdf-search'
+			'webequipe-pdf-search-settings'
 		);
 
 		add_settings_field(
 			'enable_indexing',
 			__( 'Enable PDF Indexing', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_general',
 			array(
 				'field' => 'enable_indexing',
@@ -121,7 +205,7 @@ class Admin_Settings {
 			'enable_search',
 			__( 'Enable Search Integration', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_general',
 			array(
 				'field' => 'enable_search',
@@ -133,7 +217,7 @@ class Admin_Settings {
 			'max_file_size',
 			__( 'Maximum File Size', 'webequipe-pdf-search' ),
 			array( $this, 'render_number_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_general',
 			array(
 				'field'       => 'max_file_size',
@@ -148,7 +232,7 @@ class Admin_Settings {
 			'excerpt_length',
 			__( 'Search Result Excerpt Length', 'webequipe-pdf-search' ),
 			array( $this, 'render_number_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_general',
 			array(
 				'field'       => 'excerpt_length',
@@ -164,14 +248,14 @@ class Admin_Settings {
 			'webequipe_pdf_search_indexing',
 			__( 'Indexing Options', 'webequipe-pdf-search' ),
 			null,
-			'webequipe-pdf-search'
+			'webequipe-pdf-search-settings'
 		);
 
 		add_settings_field(
 			'batch_size',
 			__( 'Batch Size', 'webequipe-pdf-search' ),
 			array( $this, 'render_number_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_indexing',
 			array(
 				'field'       => 'batch_size',
@@ -187,14 +271,14 @@ class Admin_Settings {
 			'webequipe_pdf_search_display',
 			__( 'Search Display Options', 'webequipe-pdf-search' ),
 			null,
-			'webequipe-pdf-search'
+			'webequipe-pdf-search-settings'
 		);
 
 		add_settings_field(
 			'show_pdf_icon',
 			__( 'Show PDF Icon', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_display',
 			array(
 				'field' => 'show_pdf_icon',
@@ -206,7 +290,7 @@ class Admin_Settings {
 			'show_file_size',
 			__( 'Show File Size', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_display',
 			array(
 				'field' => 'show_file_size',
@@ -218,7 +302,7 @@ class Admin_Settings {
 			'show_page_count',
 			__( 'Show Number of Pages', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_display',
 			array(
 				'field' => 'show_page_count',
@@ -230,7 +314,7 @@ class Admin_Settings {
 			'show_modified_date',
 			__( 'Show Last Updated Date', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_display',
 			array(
 				'field' => 'show_modified_date',
@@ -242,7 +326,7 @@ class Admin_Settings {
 			'show_author',
 			__( 'Show Author', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_display',
 			array(
 				'field' => 'show_author',
@@ -254,7 +338,7 @@ class Admin_Settings {
 			'show_preview',
 			__( 'Show PDF Preview', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_display',
 			array(
 				'field' => 'show_preview',
@@ -266,7 +350,7 @@ class Admin_Settings {
 			'show_summary',
 			__( 'Show Summary Text', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_display',
 			array(
 				'field' => 'show_summary',
@@ -279,14 +363,14 @@ class Admin_Settings {
 			'webequipe_pdf_search_advanced',
 			__( 'Advanced Settings', 'webequipe-pdf-search' ),
 			null,
-			'webequipe-pdf-search'
+			'webequipe-pdf-search-settings'
 		);
 
 		add_settings_field(
 			'enable_debug',
 			__( 'Enable Debug Logging', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_advanced',
 			array(
 				'field' => 'enable_debug',
@@ -298,7 +382,7 @@ class Admin_Settings {
 			'memory_limit',
 			__( 'Memory Limit', 'webequipe-pdf-search' ),
 			array( $this, 'render_text_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_advanced',
 			array(
 				'field'       => 'memory_limit',
@@ -310,7 +394,7 @@ class Admin_Settings {
 			'processing_timeout',
 			__( 'Processing Timeout', 'webequipe-pdf-search' ),
 			array( $this, 'render_number_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_advanced',
 			array(
 				'field'       => 'processing_timeout',
@@ -325,7 +409,7 @@ class Admin_Settings {
 			'enable_background',
 			__( 'Enable Background Processing', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_advanced',
 			array(
 				'field' => 'enable_background',
@@ -337,7 +421,7 @@ class Admin_Settings {
 			'delete_on_uninstall',
 			__( 'Delete Data on Uninstall', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search',
+			'webequipe-pdf-search-settings',
 			'webequipe_pdf_search_advanced',
 			array(
 				'field' => 'delete_on_uninstall',
@@ -488,7 +572,18 @@ class Admin_Settings {
 	 * @return void
 	 */
 	public function enqueue_admin_assets( $hook ) {
-		if ( 'settings_page_webequipe-pdf-search' !== $hook && 'settings_page_webequipe-pdf-search-help' !== $hook && 'upload.php' !== $hook && 'post.php' !== $hook ) {
+		wp_enqueue_style(
+			'webequipe-pdf-search-admin-menu-icon',
+			WEBEQUIPE_PDF_SEARCH_URL . 'admin/css/menu-icon.css',
+			array(),
+			WEBEQUIPE_PDF_SEARCH_VERSION
+		);
+
+		$is_plugin_page = ( false !== strpos( $hook, 'webequipe-pdf-search' ) )
+			|| 'upload.php' === $hook
+			|| 'post.php' === $hook;
+
+		if ( ! $is_plugin_page ) {
 			return;
 		}
 
@@ -1314,7 +1409,7 @@ class Admin_Settings {
 	public function add_plugin_action_links( $links ) {
 		$settings_link = sprintf(
 			'<a href="%s">%s</a>',
-			esc_url( admin_url( 'options-general.php?page=webequipe-pdf-search' ) ),
+			esc_url( admin_url( 'admin.php?page=webequipe-pdf-search-settings' ) ),
 			esc_html__( 'Settings', 'webequipe-pdf-search' )
 		);
 		array_unshift( $links, $settings_link );
