@@ -3,7 +3,7 @@ Contributors: webequipe, bdsarwar
 Tags: pdf, search, document search, full-text search, media search
 Requires at least: 6.2
 Tested up to: 6.9
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -155,10 +155,12 @@ The plugin stores extracted PDF text and metadata in a custom database table and
 
 == Changelog ==
 
+= 1.1.1 =
+* Admin safety fix: when new Dashboard/Manage view files are missing in partial installs, plugin now falls back to Settings page instead of showing PHP include warnings.
+
 = 1.1.0 =
 * Admin UI: moved to top-level **PDF Search** menu with dedicated Dashboard, Settings, Manage PDFs, and Help pages.
 * Branding/UX: consistent page headings and improved Settings page card layout.
-* Menu icon: supports custom `assets/icon.png` with controlled wp-admin icon sizing.
 * Logging: debug entries are stored via WordPress option/hooks only (no direct filesystem writes), improving compatibility on FTP/SSH filesystem hosts.
 
 = 1.0.2 =
@@ -185,6 +187,9 @@ The plugin stores extracted PDF text and metadata in a custom database table and
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 1.1.1 =
+Fixes include warnings on partial/older installs by adding safe admin page fallback behavior.
 
 = 1.1.0 =
 Admin navigation and branding refresh, plus logging compatibility improvements for FTP/SSH filesystem environments.
