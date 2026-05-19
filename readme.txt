@@ -3,7 +3,7 @@ Contributors: webequipe, bdsarwar
 Tags: pdf, search, document search, full-text search, media search
 Requires at least: 6.2
 Tested up to: 6.9
-Stable tag: 1.1.1
+Stable tag: 1.2.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -144,16 +144,25 @@ The plugin stores extracted PDF text and metadata in a custom database table and
 
 == Screenshots ==
 
-1. Settings page – indexing stats, options, shortcode, and PDF list
-2. Manage PDFs – list, search, filters, pagination
-3. Media Library – "Search Indexed" column (indexed, not indexed, excluded)
-4. Single PDF – Index, Unindex, Exclude actions
-5. Bulk actions – Index, Unindex, Include, Exclude
-6. Search results – PDFs with icon, size, page count, excerpts
-7. Shortcode search form on a page
-8. Attachment page – index status and re-index option
+1. Dashboard – indexed PDF count, pages indexed, index coverage, recent activity log, system health, and quick-action buttons from one screen.
+2. Manage PDFs – full PDF list with file size, status badges (Indexed, Excluded, Not Indexed, Error), indexed date, and per-row action buttons.
+3. Index Activity – chronological log of every indexing run with document name, page count, status, and timestamp, plus total run stats at a glance.
+4. Media Library – custom "Search Indexed" column with color-coded status badges and inline action buttons added directly to the WordPress Media Library.
+5. Error/Warning Messages – contextual error modals explaining why a PDF failed (password-protected, image-based, etc.) with clear fix guidance.
+6. Bulk Actions – select multiple PDFs and apply Index, Unindex, Include, or Exclude to all at once using the standard WordPress bulk-actions dropdown.
+7. Search Result – front-end PDF result showing thumbnail preview, file size, page count, and highlighted keyword excerpts from inside the document content.
+8. Shortcode – copy the [webequipe_pdf_search_form] shortcode with custom attributes and embed a PDF-only search form anywhere on your site.
 
 == Changelog ==
+
+= 1.2.0 =
+* Per-page indexing: file metadata and page content stored in separate tables; large PDFs indexed in background page batches.
+* Settings: Max Page Content Length (0 = unlimited per page), Pages Per Batch, Page Index Threshold.
+* Search: FULLTEXT/LIKE on page content; one result per PDF with excerpt from the best-matching page.
+* Legacy index kept until re-index; run Re-index All PDFs to migrate existing PDFs.
+* Index Activity admin page with stats, filterable activity log (one row per indexing run), CSV export, and Re-Index All PDFs.
+* Redesigned Dashboard with status banner, metrics, recent activity, shortcodes, and system health sidebar.
+* Dismissible Pro launch banner on PDF Search admin pages (early access CTA; not shown after dismiss).
 
 = 1.1.1 =
 * Admin safety fix: when new Dashboard/Manage view files are missing in partial installs, plugin now falls back to Settings page instead of showing PHP include warnings.
@@ -187,6 +196,9 @@ The plugin stores extracted PDF text and metadata in a custom database table and
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Development release. Update when 1.2.0 is finalized.
 
 = 1.1.1 =
 Fixes include warnings on partial/older installs by adding safe admin page fallback behavior.

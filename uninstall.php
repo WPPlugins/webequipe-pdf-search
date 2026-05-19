@@ -33,22 +33,30 @@ function webequipe_pdf_search_uninstall_cleanup() {
 		return;
 	}
 
-	// Drop custom database table.
-	$webequipe_pdf_table_name = $wpdb->prefix . 'webequipe_pdf_search_index';
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall one-time cleanup; no caching needed.
+	// Drop custom database tables.
+	$webequipe_pdf_tables = array(
+		$wpdb->prefix . 'webequipe_pdf_search_index',
+		$wpdb->prefix . 'webequipe_pdf_search_files',
+		$wpdb->prefix . 'webequipe_pdf_search_pages',
+		$wpdb->prefix . 'webequipe_pdf_search_activity',
+	);
+	foreach ( $webequipe_pdf_tables as $webequipe_pdf_table_name ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall one-time cleanup.
 		$wpdb->query(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- Uninstall cleanup requires dropping custom table.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- Uninstall cleanup requires dropping custom tables.
 				'DROP TABLE IF EXISTS %i',
 				$webequipe_pdf_table_name
 			)
 		);
+	}
 
 	// Delete plugin options.
 	delete_option( 'webequipe_pdf_search_settings' );
 	delete_option( 'webequipe_pdf_search_version' );
 	delete_option( 'webequipe_pdf_search_logs' );
 	delete_option( 'webequipe_pdf_search_error_count' );
+	delete_option( 'webequipe_pdf_search_activity_backfilled' );
 
 	// Delete all post meta with plugin prefix.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall cleanup requires direct DB delete.
@@ -97,22 +105,30 @@ function webequipe_pdf_search_uninstall_cleanup() {
 		foreach ( $webequipe_pdf_blog_ids as $webequipe_pdf_blog_id ) {
 			switch_to_blog( $webequipe_pdf_blog_id );
 
-			// Drop table for this site.
-			$webequipe_pdf_table_name = $wpdb->prefix . 'webequipe_pdf_search_index';
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall one-time cleanup; no caching needed.
-			$wpdb->query(
-				$wpdb->prepare(
-					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- Uninstall cleanup requires dropping custom table.
-					'DROP TABLE IF EXISTS %i',
-					$webequipe_pdf_table_name
-				)
+			// Drop tables for this site.
+			$webequipe_pdf_tables = array(
+				$wpdb->prefix . 'webequipe_pdf_search_index',
+				$wpdb->prefix . 'webequipe_pdf_search_files',
+				$wpdb->prefix . 'webequipe_pdf_search_pages',
+				$wpdb->prefix . 'webequipe_pdf_search_activity',
 			);
+			foreach ( $webequipe_pdf_tables as $webequipe_pdf_table_name ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall one-time cleanup.
+				$wpdb->query(
+					$wpdb->prepare(
+						// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- Uninstall cleanup requires dropping custom tables.
+						'DROP TABLE IF EXISTS %i',
+						$webequipe_pdf_table_name
+					)
+				);
+			}
 
 			// Delete options for this site.
 			delete_option( 'webequipe_pdf_search_settings' );
 			delete_option( 'webequipe_pdf_search_version' );
 			delete_option( 'webequipe_pdf_search_logs' );
 			delete_option( 'webequipe_pdf_search_error_count' );
+			delete_option( 'webequipe_pdf_search_activity_backfilled' );
 
 			// Delete post meta for this site.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall cleanup requires direct DB delete.

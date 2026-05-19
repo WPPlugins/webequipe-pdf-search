@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WebEquipe PDF Search
  * Description: Indexes PDF files and integrates their content into WordPress search results
- * Version: 1.1.1
+ * Version: 1.2.0
  * Author: WebEquipe
  * Plugin URI: https://webequipe.com/pdf-search/
  * Author URI: https://webequipe.com
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Current plugin version.
  */
-define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '1.1.1' );
+define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '1.2.0' );
 
 /**
  * Plugin directory path.
@@ -89,6 +89,7 @@ function webequipe_pdf_search_activate() {
 
 	try {
 		WebEquipe\PDFSearch\Database::create_table();
+		WebEquipe\PDFSearch\Database::backfill_activity_from_files();
 		WebEquipe\PDFSearch\Database::set_default_options();
 	} catch ( Exception $e ) {
 		ob_end_clean();
@@ -131,6 +132,7 @@ function webequipe_pdf_search_deactivate() {
 
 	// Unschedule cron events.
 	wp_clear_scheduled_hook( 'webequipe_pdf_search_background_index' );
+	wp_clear_scheduled_hook( 'webequipe_pdf_search_index_pages' );
 }
 
 register_activation_hook( __FILE__, 'webequipe_pdf_search_activate' );
@@ -192,6 +194,7 @@ function webequipe_pdf_search_run() {
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-admin-settings.php';
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-public-display.php';
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-search-template.php';
+	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-pro-launch-banner.php';
 
 	// Avada: define fusion_get_post_content_excerpt before the theme loads so we can return
 	// our full HTML block for PDF results instead of Avada stripping/trimming it to plain text.
@@ -199,6 +202,26 @@ function webequipe_pdf_search_run() {
 		'plugins_loaded',
 		'webequipe_pdf_search_avada_excerpt_compat',
 		1
+	);
+
+	// Ensure database schema is current after upgrades.
+	add_action(
+		'plugins_loaded',
+		function () {
+			if ( class_exists( 'WebEquipe\PDFSearch\Database' ) ) {
+				// Activity log table is created outside version bumps so code updates on 1.2.0 still get the table.
+				WebEquipe\PDFSearch\Database::create_activity_table();
+				WebEquipe\PDFSearch\Database::ensure_activity_log_ready();
+
+				$installed = get_option( 'webequipe_pdf_search_version', '0' );
+				if ( version_compare( $installed, WEBEQUIPE_PDF_SEARCH_VERSION, '<' ) ) {
+					WebEquipe\PDFSearch\Database::create_table();
+					WebEquipe\PDFSearch\Database::ensure_activity_log_ready();
+					update_option( 'webequipe_pdf_search_version', WEBEQUIPE_PDF_SEARCH_VERSION );
+				}
+			}
+		},
+		5
 	);
 
 	// Initialize classes after WordPress is fully loaded.
@@ -211,6 +234,7 @@ function webequipe_pdf_search_run() {
 			new WebEquipe\PDFSearch\Admin_Settings();
 			new WebEquipe\PDFSearch\Public_Display();
 			new WebEquipe\PDFSearch\Search_Template();
+			new WebEquipe\PDFSearch\Pro_Launch_Banner();
 		},
 		10
 	);

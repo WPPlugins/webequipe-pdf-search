@@ -620,31 +620,10 @@ class Public_Display {
 	 * @return array{items: array, total: int}
 	 */
 	private function get_pdf_search_results( $search_term, $results_per_page, $paged ) {
-		global $wpdb;
-
-		$search_term = wp_strip_all_tags( $search_term );
-		$search_term = trim( $search_term );
-		if ( strlen( $search_term ) < 2 ) {
-			return array(
-				'items' => array(),
-				'total' => 0,
-			);
-		}
-
-		$table_name  = Database::get_table_name();
-		$posts_table = $wpdb->posts;
-		$like        = '%' . $wpdb->esc_like( $search_term ) . '%';
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom index table; no caching to ensure fresh search results.
-		$total = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				'SELECT COUNT(*) FROM %i p WHERE (p.pdf_title LIKE %s OR p.pdf_content LIKE %s)
-				AND EXISTS (SELECT 1 FROM %i WHERE ID = p.post_id AND post_status = %s)',
-				$table_name,
-				$like,
-				$like,
-				$posts_table,
-				'inherit'
+		$total = Database::search_index(
+			$search_term,
+			array(
+				'count_only' => true,
 			)
 		);
 
@@ -656,30 +635,11 @@ class Public_Display {
 		}
 
 		$offset = ( $paged - 1 ) * $results_per_page;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom index table; no caching to ensure fresh search results.
-		$items = $wpdb->get_results(
-			$wpdb->prepare(
-				'SELECT p.*,
-				(CASE
-					WHEN p.pdf_title LIKE %s THEN 100
-					WHEN p.pdf_content LIKE %s THEN 50
-					ELSE 10
-				END) as relevance_score
-				FROM %i p
-				WHERE (p.pdf_title LIKE %s OR p.pdf_content LIKE %s)
-				AND EXISTS (SELECT 1 FROM %i WHERE ID = p.post_id AND post_status = %s)
-				ORDER BY relevance_score DESC
-				LIMIT %d OFFSET %d',
-				$like,
-				$like,
-				$table_name,
-				$like,
-				$like,
-				$posts_table,
-				'inherit',
-				$results_per_page,
-				$offset
+		$items  = Database::search_index(
+			$search_term,
+			array(
+				'limit'  => $results_per_page,
+				'offset' => $offset,
 			)
 		);
 

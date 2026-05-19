@@ -11,14 +11,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <div class="wrap">
+	<?php \WebEquipe\PDFSearch\Admin_Settings::render_pro_banner(); ?>
+
 	<h1><?php esc_html_e( 'WebEquipe PDF Search - Manage PDFs', 'webequipe-pdf-search' ); ?></h1>
 
 	<div class="webequipe-pdf-search-admin">
 		<div class="webequipe-pdf-manage-section">
-			<p><?php esc_html_e( 'Scan your media library to see all PDFs and manage their indexing status.', 'webequipe-pdf-search' ); ?></p>
+			<p>
+				<?php esc_html_e( 'Scan your media library to see all PDFs and manage their indexing status.', 'webequipe-pdf-search' ); ?>
+				<a href="<?php echo esc_url( admin_url( 'admin.php?page=webequipe-pdf-search-activity' ) ); ?>">
+					<?php esc_html_e( 'View Index Activity', 'webequipe-pdf-search' ); ?> &rarr;
+				</a>
+			</p>
 			<p>
 				<button type="button" id="webequipe-pdf-scan" class="button button-primary">
-					<span class="dashicons dashicons-search"></span> <?php esc_html_e( 'Scan PDFs', 'webequipe-pdf-search' ); ?>
+					<span class="dashicons dashicons-search" aria-hidden="true"></span>
+					<span><?php esc_html_e( 'Scan PDFs', 'webequipe-pdf-search' ); ?></span>
 				</button>
 			</p>
 
@@ -47,7 +55,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 						</select>
 						<button type="button" id="apply-bulk-action" class="button"><?php esc_html_e( 'Apply', 'webequipe-pdf-search' ); ?></button>
 						<button type="button" id="refresh-pdf-list" class="button button-secondary">
-							<span class="dashicons dashicons-update"></span> <?php esc_html_e( 'Refresh', 'webequipe-pdf-search' ); ?>
+							<span class="dashicons dashicons-update" aria-hidden="true"></span>
+							<span><?php esc_html_e( 'Refresh', 'webequipe-pdf-search' ); ?></span>
 						</button>
 						<button type="button" id="clear-pdf-list" class="button button-secondary">
 							<?php esc_html_e( 'Clear List', 'webequipe-pdf-search' ); ?>

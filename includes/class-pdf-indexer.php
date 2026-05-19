@@ -20,12 +20,21 @@ use Smalot\PdfParser\Parser;
 class PDF_Indexer {
 
 	/**
+	 * Post meta key: next page to index (1-based).
+	 */
+	const META_INDEX_CURSOR = '_webequipe_pdf_index_cursor';
+
+	/**
+	 * Post meta key: total pages for current job.
+	 */
+	const META_INDEX_PAGE_COUNT = '_webequipe_pdf_index_page_count';
+
+	/**
 	 * Initialize hooks
 	 *
 	 * @since 1.0.0
 	 */
 	public function __construct() {
-		// Only initialize if Database class is available.
 		if ( ! class_exists( 'WebEquipe\PDFSearch\Database' ) ) {
 			return;
 		}
@@ -37,6 +46,7 @@ class PDF_Indexer {
 			add_action( 'edit_attachment', array( $this, 'index_on_update' ) );
 			add_action( 'delete_attachment', array( $this, 'remove_on_delete' ) );
 			add_action( 'webequipe_pdf_search_background_index', array( $this, 'background_index' ) );
+			add_action( 'webequipe_pdf_search_index_pages', array( $this, 'process_page_batch' ) );
 		}
 	}
 
@@ -48,20 +58,17 @@ class PDF_Indexer {
 	 * @return void
 	 */
 	public function index_on_upload( $attachment_id ) {
-		// Verify it's a PDF.
 		if ( ! $this->is_pdf( $attachment_id ) ) {
 			return;
 		}
 
-		// Check if PDF is excluded from indexing.
 		if ( get_post_meta( $attachment_id, '_webequipe_pdf_search_excluded', true ) ) {
 			return;
 		}
 
-		$settings = Database::get_settings();
-
-		// Check file size.
+		$settings  = Database::get_settings();
 		$file_path = get_attached_file( $attachment_id );
+
 		if ( $file_path && file_exists( $file_path ) ) {
 			$file_size = filesize( $file_path );
 			if ( $file_size > $settings['max_file_size'] ) {
@@ -69,15 +76,12 @@ class PDF_Indexer {
 				return;
 			}
 
-			// Use background processing for large files.
-			if ( $settings['enable_background'] && $file_size > 10485760 ) { // 10MB
-				wp_schedule_single_event( time(), 'webequipe_pdf_search_background_index', array( $attachment_id ) );
-				update_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', 'scheduled' );
+			if ( $settings['enable_background'] && $file_size > 10485760 ) {
+				$this->schedule_page_indexing( $attachment_id );
 				return;
 			}
 		}
 
-		// Index immediately.
 		$this->index_pdf( $attachment_id );
 	}
 
@@ -93,7 +97,6 @@ class PDF_Indexer {
 			return;
 		}
 
-		// Check if PDF is excluded from indexing.
 		if ( get_post_meta( $attachment_id, '_webequipe_pdf_search_excluded', true ) ) {
 			return;
 		}
@@ -113,18 +116,21 @@ class PDF_Indexer {
 			return;
 		}
 
-		// Delete from custom database table.
+		wp_clear_scheduled_hook( 'webequipe_pdf_search_index_pages', array( $attachment_id ) );
+
 		Database::delete_pdf( $attachment_id );
 
-		// Clean up all post meta fields related to PDF indexing.
 		Database::clear_index_error( $attachment_id );
+		Database::clear_index_warning( $attachment_id );
 		delete_post_meta( $attachment_id, '_webequipe_pdf_indexing_status' );
 		delete_post_meta( $attachment_id, '_webequipe_pdf_extracted_text' );
 		delete_post_meta( $attachment_id, '_webequipe_pdf_search_excluded' );
+		delete_post_meta( $attachment_id, self::META_INDEX_CURSOR );
+		delete_post_meta( $attachment_id, self::META_INDEX_PAGE_COUNT );
 	}
 
 	/**
-	 * Background indexing handler
+	 * Background indexing handler (starts per-page job).
 	 *
 	 * @since 1.0.0
 	 * @param int $attachment_id Attachment post ID.
@@ -132,7 +138,8 @@ class PDF_Indexer {
 	 */
 	public function background_index( $attachment_id ) {
 		update_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', 'processing' );
-		$this->index_pdf( $attachment_id );
+		$this->start_page_index_job( $attachment_id );
+		$this->process_page_batch( $attachment_id );
 	}
 
 	/**
@@ -148,139 +155,340 @@ class PDF_Indexer {
 	}
 
 	/**
-	 * Index a PDF file
+	 * Index a PDF file (per-page storage).
 	 *
 	 * @since 1.0.0
 	 * @param int $attachment_id Attachment post ID.
 	 * @return bool True on success, false on failure
 	 */
 	public function index_pdf( $attachment_id ) {
-		// Verify it's a PDF.
 		if ( ! $this->is_pdf( $attachment_id ) ) {
 			return false;
 		}
 
-		// Check if PDF parser class is available.
 		if ( ! class_exists( 'Smalot\PdfParser\Parser' ) ) {
 			$error = __( 'PDF parser library not found. Please reinstall the plugin to restore required files.', 'webequipe-pdf-search' );
-			$error = sanitize_text_field( $error );
-			Database::set_index_error( $attachment_id, $error );
-			webequipe_pdf_search_log( "Failed to index PDF #{$attachment_id}: {$error}", 'ERROR' );
-			do_action( 'webequipe_pdf_search_index_failed', $attachment_id, $error );
+			$this->fail_index( $attachment_id, $error );
 			return false;
 		}
 
 		$settings = Database::get_settings();
 		$per_pdf  = isset( $settings['processing_timeout'] ) ? (int) $settings['processing_timeout'] : 60;
 		$per_pdf  = max( 10, min( 300, $per_pdf ) );
-		// Reset timer per PDF so batch AJAX gets full allowance each item (PHP default often 30s).
 		webequipe_pdf_search_set_indexing_time_limit( $per_pdf + 30 );
 
-		// Fire action before indexing.
 		do_action( 'webequipe_pdf_search_before_index', $attachment_id );
 
 		$file_path = get_attached_file( $attachment_id );
-
 		if ( ! $file_path || ! file_exists( $file_path ) ) {
-			$error = __( 'PDF file not found on server.', 'webequipe-pdf-search' );
-			$error = sanitize_text_field( $error );
-			Database::set_index_error( $attachment_id, $error );
-			webequipe_pdf_search_log( "Failed to index PDF #{$attachment_id}: {$error}", 'ERROR' );
-			do_action( 'webequipe_pdf_search_index_failed', $attachment_id, $error );
+			$this->fail_index( $attachment_id, __( 'PDF file not found on server.', 'webequipe-pdf-search' ) );
 			return false;
 		}
 
-		// Read first bytes directly — WP_Filesystem may use FTP and fatals in admin-ajax when unconnected.
 		$raw    = file_get_contents( $file_path, false, null, 0, 4 );
 		$header = ( false !== $raw && strlen( $raw ) >= 4 ) ? substr( $raw, 0, 4 ) : false;
-
 		if ( false === $header || '%PDF' !== $header ) {
-			$error = __( 'Invalid PDF file format or file is not readable.', 'webequipe-pdf-search' );
-			$error = sanitize_text_field( $error );
-			Database::set_index_error( $attachment_id, $error );
-			webequipe_pdf_search_log( "Failed to index PDF #{$attachment_id}: {$error}", 'ERROR' );
-			do_action( 'webequipe_pdf_search_index_failed', $attachment_id, $error );
+			$this->fail_index( $attachment_id, __( 'Invalid PDF file format or file is not readable.', 'webequipe-pdf-search' ) );
+			return false;
+		}
+
+		wp_clear_scheduled_hook( 'webequipe_pdf_search_index_pages', array( $attachment_id ) );
+
+		Database::delete_legacy_pdf( $attachment_id );
+		Database::delete_pages_for_post( $attachment_id );
+
+		if ( ! $this->start_page_index_job( $attachment_id ) ) {
+			return false;
+		}
+
+		$page_count = (int) get_post_meta( $attachment_id, self::META_INDEX_PAGE_COUNT, true );
+		$threshold  = isset( $settings['page_index_threshold'] ) ? (int) $settings['page_index_threshold'] : 50;
+		$batch      = isset( $settings['pages_per_batch'] ) ? (int) $settings['pages_per_batch'] : 5;
+		$batch      = max( 1, min( 50, $batch ) );
+
+		$use_background = ! empty( $settings['enable_background'] ) && $page_count > $threshold;
+
+		if ( $use_background ) {
+			$this->schedule_page_indexing( $attachment_id );
+			return true;
+		}
+
+		$max_loops = (int) ceil( $page_count / $batch ) + 2;
+		for ( $i = 0; $i < $max_loops; $i++ ) {
+			$status = get_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', true );
+			if ( 'completed' === $status ) {
+				return true;
+			}
+			if ( 'failed' === $status ) {
+				return false;
+			}
+
+			$this->process_page_batch( $attachment_id );
+		}
+
+		return 'completed' === get_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', true );
+	}
+
+	/**
+	 * Initialize file row and page count for a per-page index job.
+	 *
+	 * @since 1.2.0
+	 * @param int $attachment_id Attachment post ID.
+	 * @return bool
+	 */
+	public function start_page_index_job( $attachment_id ) {
+		$file_path = get_attached_file( $attachment_id );
+		if ( ! $file_path || ! file_exists( $file_path ) ) {
+			$this->fail_index( $attachment_id, __( 'PDF file not found on server.', 'webequipe-pdf-search' ) );
 			return false;
 		}
 
 		try {
-			// Parse PDF.
-			$parser = new Parser();
-			$pdf    = $parser->parseFile( $file_path );
-
-			// Extract text.
-			$text = $pdf->getText();
-
-			// Get PDF details.
+			$parser     = new Parser();
+			$pdf        = $parser->parseFile( $file_path );
 			$details    = $pdf->getDetails();
 			$title      = isset( $details['Title'] ) ? $details['Title'] : get_the_title( $attachment_id );
 			$pages      = $pdf->getPages();
 			$page_count = count( $pages );
+		} catch ( \Exception $e ) {
+			$this->fail_index(
+				$attachment_id,
+				sprintf(
+					/* translators: %s: exception message */
+					__( 'PDF parsing error: %s', 'webequipe-pdf-search' ),
+					$e->getMessage()
+				)
+			);
+			return false;
+		}
 
-			// Clean and sanitize text.
-			$text = apply_filters( 'webequipe_pdf_search_extracted_content', $text, $attachment_id );
+		$file_url = wp_get_attachment_url( $attachment_id );
+		$filename = basename( $file_path );
+		$filesize = filesize( $file_path );
 
-			// Get file info.
-			$file_url = wp_get_attachment_url( $attachment_id );
-			$filename = basename( $file_path );
-			$filesize = filesize( $file_path );
+		Database::upsert_file(
+			array(
+				'post_id'       => $attachment_id,
+				'pdf_title'     => $title,
+				'pdf_url'       => $file_url,
+				'pdf_filename'  => $filename,
+				'pdf_filesize'  => $filesize,
+				'page_count'    => $page_count,
+				'pages_indexed' => 0,
+				'index_status'  => 'processing',
+				'error_message' => '',
+			)
+		);
 
-			// Store in database.
-			$data = array(
-				'post_id'      => $attachment_id,
+		Database::log_activity_start(
+			$attachment_id,
+			array(
 				'pdf_title'    => $title,
-				'pdf_content'  => $text,
-				'pdf_url'      => $file_url,
 				'pdf_filename' => $filename,
 				'pdf_filesize' => $filesize,
 				'page_count'   => $page_count,
-			);
+			)
+		);
 
-			$success = Database::upsert_pdf( $data );
+		update_post_meta( $attachment_id, self::META_INDEX_CURSOR, 1 );
+		update_post_meta( $attachment_id, self::META_INDEX_PAGE_COUNT, $page_count );
+		update_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', 'processing' );
+		Database::clear_index_error( $attachment_id );
+		Database::clear_index_warning( $attachment_id );
 
-			if ( $success ) {
-				// Store backup in post meta (compressed).
-				update_post_meta( $attachment_id, '_webequipe_pdf_extracted_text', gzcompress( $text, 6 ) );
+		return true;
+	}
 
-				// Clear error status.
-				Database::clear_index_error( $attachment_id );
-				update_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', 'completed' );
+	/**
+	 * Schedule WP-Cron to continue page indexing.
+	 *
+	 * @since 1.2.0
+	 * @param int $attachment_id Attachment post ID.
+	 * @return void
+	 */
+	public function schedule_page_indexing( $attachment_id ) {
+		if ( ! wp_next_scheduled( 'webequipe_pdf_search_index_pages', array( $attachment_id ) ) ) {
+			wp_schedule_single_event( time() + 1, 'webequipe_pdf_search_index_pages', array( $attachment_id ) );
+		}
+		update_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', 'scheduled' );
+	}
 
-				// Fire action after successful indexing.
-				do_action( 'webequipe_pdf_search_after_index', $attachment_id, true );
+	/**
+	 * Process the next batch of pages for an attachment.
+	 *
+	 * @since 1.2.0
+	 * @param int $attachment_id Attachment post ID.
+	 * @return void
+	 */
+	public function process_page_batch( $attachment_id ) {
+		if ( ! $this->is_pdf( $attachment_id ) ) {
+			return;
+		}
 
-				webequipe_pdf_search_log( "Successfully indexed PDF #{$attachment_id}: {$filename}", 'INFO' );
-				return true;
-			} else {
-				$db_error = Database::get_last_upsert_error();
-				if ( empty( $db_error ) ) {
-					global $wpdb;
-					$db_error = ! empty( $wpdb->last_error ) ? $wpdb->last_error : __( 'Unknown database error', 'webequipe-pdf-search' );
+		$settings = Database::get_settings();
+		$per_pdf  = isset( $settings['processing_timeout'] ) ? (int) $settings['processing_timeout'] : 60;
+		$per_pdf  = max( 10, min( 300, $per_pdf ) );
+		webequipe_pdf_search_set_indexing_time_limit( $per_pdf + 30 );
+
+		$cursor     = (int) get_post_meta( $attachment_id, self::META_INDEX_CURSOR, true );
+		$page_count = (int) get_post_meta( $attachment_id, self::META_INDEX_PAGE_COUNT, true );
+		$batch      = isset( $settings['pages_per_batch'] ) ? (int) $settings['pages_per_batch'] : 5;
+		$batch      = max( 1, min( 50, $batch ) );
+
+		if ( $cursor < 1 || $page_count < 1 ) {
+			if ( ! $this->start_page_index_job( $attachment_id ) ) {
+				return;
+			}
+			$cursor     = (int) get_post_meta( $attachment_id, self::META_INDEX_CURSOR, true );
+			$page_count = (int) get_post_meta( $attachment_id, self::META_INDEX_PAGE_COUNT, true );
+		}
+
+		$file_path = get_attached_file( $attachment_id );
+		if ( ! $file_path || ! file_exists( $file_path ) ) {
+			$this->fail_index( $attachment_id, __( 'PDF file not found on server.', 'webequipe-pdf-search' ) );
+			return;
+		}
+
+		update_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', 'processing' );
+
+		try {
+			$parser = new Parser();
+			$pdf    = $parser->parseFile( $file_path );
+			$pages  = $pdf->getPages();
+
+			$end_page = min( $page_count, $cursor + $batch - 1 );
+			$indexed  = 0;
+
+			for ( $page_num = $cursor; $page_num <= $end_page; $page_num++ ) {
+				$page_index = $page_num - 1;
+				if ( ! isset( $pages[ $page_index ] ) ) {
+					continue;
 				}
 
-				$error = sprintf(
-					/* translators: %s: database error message */
-					__( 'Failed to save PDF data to database. Error: %s', 'webequipe-pdf-search' ),
-					$db_error
-				);
-				$error = sanitize_text_field( $error );
-				Database::set_index_error( $attachment_id, $error );
-				webequipe_pdf_search_log( "Failed to index PDF #{$attachment_id}: {$error}", 'ERROR' );
-				do_action( 'webequipe_pdf_search_index_failed', $attachment_id, $error );
-				return false;
+				$text = $pages[ $page_index ]->getText();
+				$text = apply_filters( 'webequipe_pdf_search_extracted_content', $text, $attachment_id, $page_num );
+
+				Database::upsert_page( $attachment_id, $page_num, $text );
+				++$indexed;
+			}
+
+			$pages_indexed = min( $end_page, $page_count );
+
+			Database::upsert_file(
+				array(
+					'post_id'       => $attachment_id,
+					'pages_indexed' => $pages_indexed,
+					'index_status'  => 'processing',
+					'last_modified' => current_time( 'mysql' ),
+				)
+			);
+
+			Database::log_activity_progress( $attachment_id, $pages_indexed );
+
+			$next_cursor = $end_page + 1;
+			update_post_meta( $attachment_id, self::META_INDEX_CURSOR, $next_cursor );
+
+			if ( $next_cursor > $page_count ) {
+				$this->complete_page_index( $attachment_id, $pdf );
+				return;
+			}
+
+			if ( ! empty( $settings['enable_background'] ) ) {
+				$this->schedule_page_indexing( $attachment_id );
 			}
 		} catch ( \Exception $e ) {
-			$error = sprintf(
-				/* translators: %s: exception message */
-				__( 'PDF parsing error: %s', 'webequipe-pdf-search' ),
-				$e->getMessage()
+			$this->fail_index(
+				$attachment_id,
+				sprintf(
+					/* translators: %s: exception message */
+					__( 'PDF parsing error: %s', 'webequipe-pdf-search' ),
+					$e->getMessage()
+				)
 			);
-			$error = sanitize_text_field( $error );
-			Database::set_index_error( $attachment_id, $error );
-			webequipe_pdf_search_log( "Failed to index PDF #{$attachment_id}: {$error}", 'ERROR' );
-			do_action( 'webequipe_pdf_search_index_failed', $attachment_id, $error );
-			return false;
 		}
+	}
+
+	/**
+	 * Mark indexing complete and store compressed backup meta.
+	 *
+	 * @since 1.2.0
+	 * @param int    $attachment_id Attachment post ID.
+	 * @param object $pdf           Parsed PDF object.
+	 * @return void
+	 */
+	private function complete_page_index( $attachment_id, $pdf ) {
+		$file       = Database::get_indexed_file( $attachment_id );
+		$text       = Database::get_concatenated_page_content( $attachment_id, 50000 );
+		$page_count = $file ? (int) $file->page_count : 0;
+		if ( ! Database::has_searchable_content( $attachment_id ) ) {
+			Database::delete_pages_for_post( $attachment_id );
+			$this->fail_index( $attachment_id, Database::get_image_only_error_message() );
+			return;
+		}
+
+		$page_stats = Database::get_page_text_stats( $attachment_id );
+		if ( $page_stats['pages_without_text'] > 0 ) {
+			Database::set_index_warning(
+				$attachment_id,
+				sprintf(
+					/* translators: 1: number of pages without text, 2: total page count */
+					__( 'Indexed with partial content: %1$d of %2$d pages could not be parsed. Image-based pages are not searchable. Search covers text-based pages only.', 'webequipe-pdf-search' ),
+					$page_stats['pages_without_text'],
+					$page_stats['total_pages']
+				)
+			);
+		} else {
+			Database::clear_index_warning( $attachment_id );
+		}
+
+		Database::log_activity_complete( $attachment_id, $page_count );
+
+		Database::upsert_file(
+			array(
+				'post_id'       => $attachment_id,
+				'pages_indexed' => $file ? (int) $file->page_count : 0,
+				'index_status'  => 'completed',
+				'error_message' => '',
+				'last_modified' => current_time( 'mysql' ),
+			)
+		);
+
+		update_post_meta( $attachment_id, '_webequipe_pdf_extracted_text', gzcompress( $text, 6 ) );
+		update_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', 'completed' );
+		delete_post_meta( $attachment_id, self::META_INDEX_CURSOR );
+		delete_post_meta( $attachment_id, self::META_INDEX_PAGE_COUNT );
+
+		Database::clear_index_error( $attachment_id );
+		do_action( 'webequipe_pdf_search_after_index', $attachment_id, true );
+
+		$filename = $file ? $file->pdf_filename : '';
+		webequipe_pdf_search_log( "Successfully indexed PDF #{$attachment_id} (per-page): {$filename}", 'INFO' );
+	}
+
+	/**
+	 * Record indexing failure.
+	 *
+	 * @since 1.2.0
+	 * @param int    $attachment_id Attachment post ID.
+	 * @param string $error         Error message.
+	 * @return void
+	 */
+	private function fail_index( $attachment_id, $error ) {
+		$error = sanitize_text_field( $error );
+		Database::clear_index_warning( $attachment_id );
+		Database::set_index_error( $attachment_id, $error );
+		Database::log_activity_fail( $attachment_id, $error );
+		Database::upsert_file(
+			array(
+				'post_id'       => $attachment_id,
+				'index_status'  => 'failed',
+				'error_message' => $error,
+				'last_modified' => current_time( 'mysql' ),
+			)
+		);
+		update_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', 'failed' );
+		webequipe_pdf_search_log( "Failed to index PDF #{$attachment_id}: {$error}", 'ERROR' );
+		do_action( 'webequipe_pdf_search_index_failed', $attachment_id, $error );
 	}
 
 	/**
@@ -313,8 +521,18 @@ class PDF_Indexer {
 		);
 
 		foreach ( $attachments as $attachment_id ) {
-			// Skip excluded PDFs.
 			if ( get_post_meta( $attachment_id, '_webequipe_pdf_search_excluded', true ) ) {
+				continue;
+			}
+
+			$status = get_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', true );
+			if ( in_array( $status, array( 'scheduled', 'processing' ), true ) ) {
+				$this->process_page_batch( $attachment_id );
+				$status = get_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', true );
+			}
+
+			if ( in_array( $status, array( 'scheduled', 'processing' ), true ) ) {
+				++$results['success'];
 				continue;
 			}
 

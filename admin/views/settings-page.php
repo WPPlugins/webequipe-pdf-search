@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <div class="wrap">
+	<?php \WebEquipe\PDFSearch\Admin_Settings::render_pro_banner(); ?>
+
 	<h1><?php esc_html_e( 'WebEquipe PDF Search - Settings', 'webequipe-pdf-search' ); ?></h1>
 
 	<?php settings_errors(); ?>

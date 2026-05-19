@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <div class="wrap">
+	<?php \WebEquipe\PDFSearch\Admin_Settings::render_pro_banner(); ?>
+
 	<h1><?php esc_html_e( 'WebEquipe PDF Search - Help & Documentation', 'webequipe-pdf-search' ); ?></h1>
 
 	<div class="webequipe-pdf-search-help">
@@ -63,7 +65,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<h3><?php esc_html_e( 'Indexing Options', 'webequipe-pdf-search' ); ?></h3>
 			
 			<h4><?php esc_html_e( 'Batch Size', 'webequipe-pdf-search' ); ?></h4>
-			<p><?php esc_html_e( 'When you click "Re-index All PDFs", the plugin processes PDFs in batches. This setting controls how many PDFs are processed at once. The default is 10. If you have a powerful server, you can increase this number to process PDFs faster. If you experience timeouts or errors, try reducing this number.', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'When you click "Re-index All PDFs", the plugin processes PDFs in batches. This setting controls how many PDFs are processed in each admin request. The default is 10. If you have a powerful server, you can increase this number to process PDFs faster. If you experience timeouts or errors, try reducing this number.', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'If Re-index All stops after about 30 seconds no matter what Processing Timeout is set to, lower Batch Size (for example to 1–3) and see Processing Timeout under Advanced Settings below. That usually means your host enforces a PHP or web-server time limit on each request.', 'webequipe-pdf-search' ); ?></p>
+
+			<h4><?php esc_html_e( 'Pages Per Batch', 'webequipe-pdf-search' ); ?></h4>
+			<p><?php esc_html_e( 'When indexing large PDFs page by page, this is how many pages are processed in each background or cron step. The default is 5. Lower this value if indexing stops early or times out; raise it only on fast servers with higher PHP time limits.', 'webequipe-pdf-search' ); ?></p>
+
+			<h4><?php esc_html_e( 'Page Index Threshold', 'webequipe-pdf-search' ); ?></h4>
+			<p><?php esc_html_e( 'PDFs with more pages than this number use background page-by-page indexing instead of indexing the whole file in one step. The default is 50. Large manuals or catalogs benefit from background mode; small PDFs are indexed immediately.', 'webequipe-pdf-search' ); ?></p>
+
+			<h4><?php esc_html_e( 'Max Page Content Length', 'webequipe-pdf-search' ); ?></h4>
+			<p><?php esc_html_e( 'Maximum characters stored per page in the search index. The default is 0 (unlimited per page). Set a limit only if you need to control database size. After changing this value, re-index affected PDFs so the new limit applies.', 'webequipe-pdf-search' ); ?></p>
+
+			<h4><?php esc_html_e( 'Text-based and image-based PDFs', 'webequipe-pdf-search' ); ?></h4>
+			<p><?php esc_html_e( 'Only text-based PDFs can be indexed and searched. Image-based PDFs (for example, scanned documents saved as pictures) do not contain extractable text and cannot be parsed. The plugin marks them as Error with guidance to upload a text-based PDF instead.', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'If a PDF has both text-based pages and image-based pages, indexing succeeds and search covers the text-based pages only. You will see an Indexed status with a warning that lists how many pages could not be parsed.', 'webequipe-pdf-search' ); ?></p>
 
 			<h3><?php esc_html_e( 'Search Display Options', 'webequipe-pdf-search' ); ?></h3>
 			<p><?php esc_html_e( 'These settings control how PDF results appear in your search results:', 'webequipe-pdf-search' ); ?></p>
@@ -103,10 +119,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<p><?php esc_html_e( 'This controls how much server memory (RAM) the plugin can use when processing PDFs. The default is 256M (256 megabytes). Only change this if you\'re experiencing memory errors or if you have very large PDFs. Most users should leave this at the default.', 'webequipe-pdf-search' ); ?></p>
 			
 			<h4><?php esc_html_e( 'Processing Timeout', 'webequipe-pdf-search' ); ?></h4>
-			<p><?php esc_html_e( 'This is the maximum time (in seconds) the plugin will spend processing a single PDF before giving up. The default is 60 seconds. The plugin asks PHP to allow this much time per PDF during indexing (many hosts default PHP to 30 seconds otherwise). If indexing still stops early, your host may enforce a lower server limit—ask them to raise max_execution_time or use a smaller batch size. Most users should leave this at the default.', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'This setting tells PHP how much time to allow for each indexing step (per PDF or per page batch). The default is 60 seconds. The plugin requests extra time using PHP’s set_time_limit() when your host allows it.', 'webequipe-pdf-search' ); ?></p>
+			<p><strong><?php esc_html_e( 'Important:', 'webequipe-pdf-search' ); ?></strong> <?php esc_html_e( 'This is not a guaranteed timer inside the plugin. It cannot override hard limits set by your hosting company, such as PHP max_execution_time, disabled set_time_limit, PHP-FPM request limits, or web server/proxy timeouts.', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'Why does indexing stop at about 30 seconds? Many hosts default PHP to 30 seconds or disable set_time_limit. In that case, raising Processing Timeout in the plugin has no effect—the server still stops the script at ~30 seconds.', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'What to try if indexing stops early:', 'webequipe-pdf-search' ); ?></p>
+			<ul>
+				<li><?php esc_html_e( 'Lower Batch Size (Indexing Options) so each Re-index request does less work.', 'webequipe-pdf-search' ); ?></li>
+				<li><?php esc_html_e( 'Lower Pages Per Batch so each background step indexes fewer pages.', 'webequipe-pdf-search' ); ?></li>
+				<li><?php esc_html_e( 'Keep Enable Background Processing on for large PDFs; on production sites, use a real server cron job so WordPress cron runs reliably.', 'webequipe-pdf-search' ); ?></li>
+				<li><?php esc_html_e( 'Ask your host to increase max_execution_time and to allow set_time_limit (not listed in disable_functions).', 'webequipe-pdf-search' ); ?></li>
+			</ul>
+			<p><?php esc_html_e( 'Tip: Re-index a single PDF. If it still fails at about 30 seconds, the limit is almost certainly on the server, not this plugin setting.', 'webequipe-pdf-search' ); ?></p>
 			
 			<h4><?php esc_html_e( 'Enable Background Processing', 'webequipe-pdf-search' ); ?></h4>
-			<p><?php esc_html_e( 'When enabled, large PDFs (over 10MB) will be processed in the background instead of immediately. This prevents your website from slowing down when uploading large files. We recommend keeping this enabled.', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'When enabled, large PDFs are processed in the background instead of blocking the browser—large files over 10MB on upload, and PDFs with more pages than Page Index Threshold during re-index. We recommend keeping this enabled.', 'webequipe-pdf-search' ); ?></p>
 			
 			<h4><?php esc_html_e( 'Delete Data on Uninstall', 'webequipe-pdf-search' ); ?></h4>
 			<p><?php esc_html_e( 'When checked, all plugin data (including the PDF index) will be deleted when you uninstall the plugin. If unchecked, the data will remain in your database even after uninstalling. We recommend leaving this unchecked unless you\'re sure you want to permanently delete all PDF search data.', 'webequipe-pdf-search' ); ?></p>
@@ -382,7 +408,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<h3><?php esc_html_e( 'Why did indexing fail for some PDFs?', 'webequipe-pdf-search' ); ?></h3>
 			<p><?php esc_html_e( 'Some PDFs cannot be indexed:', 'webequipe-pdf-search' ); ?></p>
 			<ul>
-				<li><strong><?php esc_html_e( 'Scanned PDFs', 'webequipe-pdf-search' ); ?></strong> - <?php esc_html_e( 'If your PDF is just images (like a scanned document), the plugin cannot extract text from it. You would need OCR (Optical Character Recognition) software to make these searchable.', 'webequipe-pdf-search' ); ?></li>
+				<li><strong><?php esc_html_e( 'Image-based PDFs', 'webequipe-pdf-search' ); ?></strong> - <?php esc_html_e( 'If your PDF contains only images (such as a scanned document), the plugin cannot parse it for search. Upload a text-based PDF exported from the original document instead.', 'webequipe-pdf-search' ); ?></li>
 				<li><strong><?php esc_html_e( 'Password-protected PDFs', 'webequipe-pdf-search' ); ?></strong> - <?php esc_html_e( 'The plugin cannot index PDFs that are password-protected.', 'webequipe-pdf-search' ); ?></li>
 				<li><strong><?php esc_html_e( 'File too large', 'webequipe-pdf-search' ); ?></strong> - <?php esc_html_e( 'Very large PDFs might exceed the file size limit. You can increase this limit in Settings → PDF Search.', 'webequipe-pdf-search' ); ?></li>
 				<li><strong><?php esc_html_e( 'Corrupted files', 'webequipe-pdf-search' ); ?></strong> - <?php esc_html_e( 'If the PDF file is damaged or corrupted, indexing will fail.', 'webequipe-pdf-search' ); ?></li>

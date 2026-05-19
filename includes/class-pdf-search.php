@@ -267,44 +267,8 @@ class PDF_Search {
 		// Parameter is required by filter signature but unused here.
 		$query = null;
 		unset( $query );
-		global $wpdb;
 
-		$table_name = Database::get_table_name();
-
-		// Sanitize search term.
-		$search_term = wp_strip_all_tags( $search_term );
-		$search_term = trim( $search_term );
-
-		if ( strlen( $search_term ) < 2 ) {
-			return array();
-		}
-
-		// Query PDF index using LIKE search for better compatibility.
-		$like        = '%' . $wpdb->esc_like( $search_term ) . '%';
-		$posts_table = $wpdb->posts;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom index table; no caching to ensure fresh search results.
-		$results = $wpdb->get_results(
-			$wpdb->prepare(
-				'SELECT p.*,
-				(CASE
-					WHEN p.pdf_title LIKE %s THEN 100
-					WHEN p.pdf_content LIKE %s THEN 50
-					ELSE 10
-				END) as relevance_score
-				FROM %i p
-				WHERE (p.pdf_title LIKE %s OR p.pdf_content LIKE %s)
-				AND EXISTS (SELECT 1 FROM %i WHERE ID = p.post_id AND post_status = %s)
-				ORDER BY relevance_score DESC',
-				$like,
-				$like,
-				$table_name,
-				$like,
-				$like,
-				$posts_table,
-				'inherit'
-			),
-			OBJECT
-		);
+		$results = Database::search_index( $search_term );
 
 		if ( empty( $results ) ) {
 			return array();
@@ -337,7 +301,10 @@ class PDF_Search {
 			// Generate excerpt with highlighted search terms.
 			$settings       = Database::get_settings();
 			$excerpt_length = $settings['excerpt_length'];
-			$excerpt        = $this->generate_excerpt( $result->pdf_content, $search_term, $excerpt_length );
+			$content_for_excerpt = isset( $result->matched_page_content ) && '' !== trim( (string) $result->matched_page_content )
+				? $result->matched_page_content
+				: $result->pdf_content;
+			$excerpt             = $this->generate_excerpt( $content_for_excerpt, $search_term, $excerpt_length );
 
 			// Build plain-text excerpt with meta prefix for themes that strip HTML (Astra, Divi, etc.).
 			$plain_meta = array();

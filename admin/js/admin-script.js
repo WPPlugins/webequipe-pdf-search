@@ -20,6 +20,14 @@
 	var pdfListSearch       = '';
 	var pdfListStatusFilter = 'all';
 
+	// Index Activity page state.
+	var activityCurrentPage  = 1;
+	var activityLimit        = 20;
+	var activityTotal        = 0;
+	var activitySearch       = '';
+	var activityStatusFilter = 'all';
+	var activityPollTimer    = null;
+
 	// Error dialog state.
 	var $errorDialog = null;
 
@@ -68,6 +76,35 @@
 
 		// Error detail buttons (Media Library column + PDF list).
 		$( document ).on( 'click', '.webequipe-pdf-error-details', handleErrorDetailsClick );
+		$( document ).on( 'click', '.webequipe-pdf-index-warning', handleWarningDetailsClick );
+
+		// Index Activity page.
+		if ( $( '#webequipe-pdf-activity-page' ).length ) {
+			initActivityPage();
+		}
+
+		// Pro launch banner dismiss.
+		$( document ).on( 'click', '#webequipe-pro-banner-dismiss', handleProBannerDismiss );
+	}
+
+	/**
+	 * Dismiss the Pro launch banner permanently for this user.
+	 */
+	function handleProBannerDismiss() {
+		var $banner = $( '#webequipe-pro-banner' );
+		if ( ! $banner.length ) {
+			return;
+		}
+
+		$banner.slideUp( 200 );
+
+		$.post(
+			webequipePdfSearch.ajaxUrl,
+			{
+				action: 'webequipe_dismiss_pro_banner',
+				nonce: webequipePdfSearch.dismissProBannerNonce
+			}
+		);
 	}
 
 	/**
@@ -88,9 +125,16 @@
 		totalFailed    = 0;
 
 		$( '#webequipe-pdf-progress' ).show();
-		$( '#webequipe-pdf-reindex-all' ).prop( 'disabled', true );
+		getReindexButtons().prop( 'disabled', true );
 
 		processBatch();
+	}
+
+	/**
+	 * Re-index buttons on dashboard and activity page.
+	 */
+	function getReindexButtons() {
+		return $( '#webequipe-pdf-reindex-all, #webequipe-pdf-activity-reindex-all' );
 	}
 
 	/**
@@ -157,7 +201,7 @@
 	 */
 	function completeReindexing() {
 		reindexing = false;
-		$( '#webequipe-pdf-reindex-all' ).prop( 'disabled', false );
+		getReindexButtons().prop( 'disabled', false );
 		$( '.progress-text' ).text(
 			formatString(
 				webequipePdfSearch.strings.completedTemplate,
@@ -165,6 +209,16 @@
 				totalFailed
 			)
 		);
+
+		if ( $( '#webequipe-pdf-activity-page' ).length ) {
+			setTimeout(
+				function () {
+					loadActivityList();
+				},
+				2000
+			);
+			return;
+		}
 
 		// Reload page after 2 seconds to show updated stats.
 		setTimeout(
@@ -471,20 +525,48 @@
 			return webequipePdfSearch.strings.suggestParsing;
 		}
 
+		// Image-based / no extractable text.
+		if (
+			lower.indexOf( 'could not be indexed' ) !== -1 ||
+			lower.indexOf( 'text-based pdf' ) !== -1 ||
+			lower.indexOf( 'image-based' ) !== -1 ||
+			lower.indexOf( 'no searchable text' ) !== -1
+		) {
+			return webequipePdfSearch.strings.suggestImageOnly;
+		}
+
 		// Fallback generic suggestion.
 		return webequipePdfSearch.strings.suggestGeneric;
 	}
 
 	/**
+	 * Show partial-index warning details.
+	 */
+	function handleWarningDetailsClick(e) {
+		e.preventDefault();
+
+		var rawWarning = $( this ).data( 'warning' ) || $( this ).attr( 'title' ) || '';
+		var message    = String( rawWarning );
+
+		if ( ! message) {
+			return;
+		}
+
+		showErrorDialog( message, webequipePdfSearch.strings.suggestPartialIndex, webequipePdfSearch.strings.warningDetailTitle );
+	}
+
+	/**
 	 * Render / show a simple dialog for error + suggestion
 	 */
-	function showErrorDialog(message, suggestion) {
+	function showErrorDialog(message, suggestion, title) {
+		var dialogTitle = title || webequipePdfSearch.strings.errorDetailTitle;
+
 		// If a dialog already exists, reuse it.
 		if ( ! $errorDialog) {
 			$errorDialog = $(
 				'<div class="webequipe-pdf-error-dialog-wrapper">' +
 					'<div class="webequipe-pdf-error-dialog" role="dialog" aria-modal="true">' +
-						'<h2>' + escapeHtml( webequipePdfSearch.strings.errorDetailTitle ) + '</h2>' +
+						'<h2 class="webequipe-pdf-error-dialog-title"></h2>' +
 						'<div class="webequipe-pdf-error-dialog-body">' +
 							'<p class="webequipe-pdf-error-raw"></p>' +
 							'<p class="webequipe-pdf-error-suggestion"></p>' +
@@ -517,6 +599,7 @@
 			);
 		}
 
+		$errorDialog.find( '.webequipe-pdf-error-dialog-title' ).text( dialogTitle );
 		$errorDialog.find( '.webequipe-pdf-error-raw' ).text( message );
 		$errorDialog.find( '.webequipe-pdf-error-suggestion' ).text( suggestion );
 		$errorDialog.addClass( 'is-visible' );
@@ -686,13 +769,21 @@
 					}
 
 					var indexedDate  = pdf.indexed_date ? new Date( pdf.indexed_date ).toLocaleDateString() : webequipePdfSearch.strings.emptyValue;
-					var errorTooltip = pdf.error_message ? ' title="' + escapeAttr( pdf.error_message ) + '"' : '';
-					var errorButton  = '';
+					var statusTooltip = pdf.error_message ? pdf.error_message : ( pdf.index_warning || '' );
+					var errorTooltip  = statusTooltip ? ' title="' + escapeAttr( statusTooltip ) + '"' : '';
+					var errorButton   = '';
 					if (pdf.status === 'error' && pdf.error_message) {
 						errorButton =
 						'<button type="button" class="button-link webequipe-pdf-error-details" ' +
 						'data-error="' + escapeAttr( pdf.error_message ) + '" ' +
 						'aria-label="' + escapeAttr( webequipePdfSearch.strings.errorDetailAriaLabel ) + '">' +
+						'<span class="dashicons dashicons-info-outline"></span>' +
+						'</button>';
+					} else if (pdf.status === 'indexed' && pdf.index_warning) {
+						errorButton =
+						'<button type="button" class="button-link webequipe-pdf-index-warning" ' +
+						'data-warning="' + escapeAttr( pdf.index_warning ) + '" ' +
+						'aria-label="' + escapeAttr( webequipePdfSearch.strings.partialIndexAriaLabel ) + '">' +
 						'<span class="dashicons dashicons-info-outline"></span>' +
 						'</button>';
 					}
@@ -997,6 +1088,309 @@
 				return value;
 			}
 		);
+	}
+
+	/**
+	 * Initialize Index Activity page
+	 */
+	function initActivityPage() {
+		$( '#webequipe-pdf-activity-reindex-all' ).on( 'click', handleReindexAll );
+		$( '#webequipe-pdf-activity-export' ).on( 'click', handleExportActivity );
+		$( '#webequipe-pdf-activity-status-filter' ).on( 'change', handleActivityFilterChange );
+		$( '#webequipe-pdf-activity-per-page' ).on( 'change', handleActivityFilterChange );
+		$( '#webequipe-pdf-activity-search' ).on( 'input', debounce( handleActivityFilterChange, 500 ) );
+		$( '#webequipe-pdf-activity-prev' ).on( 'click', handleActivityPrev );
+		$( '#webequipe-pdf-activity-next' ).on( 'click', handleActivityNext );
+
+		activityLimit = parseInt( $( '#webequipe-pdf-activity-per-page' ).val(), 10 ) || 20;
+		loadActivityList();
+	}
+
+	/**
+	 * Load index activity list via AJAX
+	 */
+	function loadActivityList() {
+		var offset = (activityCurrentPage - 1) * activityLimit;
+
+		$( '#webequipe-pdf-activity-loading' ).show();
+
+		$.ajax(
+			{
+				url: webequipePdfSearch.ajaxUrl,
+				type: 'POST',
+				data: {
+					action: 'webequipe_pdf_activity_list',
+					nonce: webequipePdfSearch.nonce,
+					offset: offset,
+					limit: activityLimit,
+					search: activitySearch,
+					status_filter: activityStatusFilter
+				},
+				success: function (response) {
+					$( '#webequipe-pdf-activity-loading' ).hide();
+
+					if ( ! response.success ) {
+						showError( response.data && response.data.message ? response.data.message : webequipePdfSearch.strings.error );
+						return;
+					}
+
+					var data = response.data;
+					activityTotal = data.total || 0;
+
+					renderActivityStats( data.stats );
+					renderActivityTable( data.records || [] );
+					updateActivityPagination( data.offset, data.limit, data.total );
+					updateActivityLastUpdated( data.updated );
+
+					if (
+						( data.stats && data.stats.processing > 0 ) ||
+						hasProcessingRecords( data.records )
+					) {
+						scheduleActivityPoll();
+					} else {
+						clearActivityPoll();
+					}
+				},
+				error: function () {
+					$( '#webequipe-pdf-activity-loading' ).hide();
+					showError( webequipePdfSearch.strings.error );
+				}
+			}
+		);
+	}
+
+	/**
+	 * Render activity stat cards
+	 */
+	function renderActivityStats(stats) {
+		if ( ! stats) {
+			return;
+		}
+
+		$( '#activity-stat-total' ).text( stats.total_documents || 0 );
+		$( '#activity-stat-pages' ).text( stats.total_pages || 0 );
+		$( '#activity-stat-successful' ).text( stats.successful || 0 );
+		$( '#activity-stat-processing' ).text( stats.processing || 0 );
+		$( '#activity-stat-failed' ).text( stats.failed || 0 );
+	}
+
+	/**
+	 * Render activity table rows
+	 */
+	function renderActivityTable(records) {
+		var $tbody = $( '#webequipe-pdf-activity-tbody' );
+		$tbody.empty();
+
+		if ( ! records.length ) {
+			$tbody.append(
+				'<tr class="webequipe-pdf-activity-empty"><td colspan="6">' +
+				escapeHtml( webequipePdfSearch.strings.noActivity ) +
+				'</td></tr>'
+			);
+			return;
+		}
+
+		records.forEach(
+			function (record) {
+				var serial     = String( record.serial ).padStart( 2, '0' );
+				var pages      = formatActivityPages( record );
+				var status     = formatActivityStatus( record.index_status );
+				var updated    = formatActivityDate( record.display_date || record.completed_at || record.started_at );
+				var mediaLabel = webequipePdfSearch.strings.mediaId + ': ' + record.post_id;
+
+				$tbody.append(
+					'<tr>' +
+					'<td class="col-sl">' + escapeHtml( serial ) + '</td>' +
+					'<td class="col-document">' +
+					'<span class="webequipe-pdf-activity-doc-title">' + escapeHtml( record.title || record.filename ) + '</span>' +
+					'<span class="webequipe-pdf-activity-doc-meta">' + escapeHtml( mediaLabel ) + '</span>' +
+					'</td>' +
+					'<td class="col-pages">' + escapeHtml( pages ) + '</td>' +
+					'<td class="col-status">' + status + '</td>' +
+					'<td class="col-updated">' + escapeHtml( updated ) + '</td>' +
+					'<td class="col-action">' +
+					'<a href="' + escapeAttr( record.edit_link ) + '" class="button button-small">' +
+					escapeHtml( webequipePdfSearch.strings.view ) +
+					'</a></td>' +
+					'</tr>'
+				);
+			}
+		);
+	}
+
+	/**
+	 * Format page count for activity row
+	 */
+	function formatActivityPages(record) {
+		if ( 'processing' === record.index_status && record.pages_indexed < record.page_count ) {
+			return formatString(
+				webequipePdfSearch.strings.pagesProgress,
+				record.pages_indexed,
+				record.page_count
+			);
+		}
+
+		return String( record.page_count || 0 );
+	}
+
+	/**
+	 * Format status badge HTML
+	 */
+	function formatActivityStatus(status) {
+		var label = status;
+		if ( 'completed' === status ) {
+			label = webequipePdfSearch.strings.statusCompleted;
+		} else if ( 'processing' === status ) {
+			label = webequipePdfSearch.strings.statusProcessing;
+		} else if ( 'pending' === status ) {
+			label = webequipePdfSearch.strings.statusPending;
+		} else if ( 'failed' === status ) {
+			label = webequipePdfSearch.strings.statusFailed;
+		} else if ( 'cancelled' === status ) {
+			label = webequipePdfSearch.strings.statusCancelled;
+		}
+
+		return (
+			'<span class="webequipe-pdf-activity-status status-' + escapeAttr( status ) + '">' +
+			escapeHtml( label ) +
+			'</span>'
+		);
+	}
+
+	/**
+	 * Format MySQL datetime for display
+	 */
+	function formatActivityDate(mysqlDate) {
+		if ( ! mysqlDate) {
+			return webequipePdfSearch.strings.emptyValue;
+		}
+
+		var date = new Date( mysqlDate.replace( ' ', 'T' ) );
+		if ( isNaN( date.getTime() ) ) {
+			return mysqlDate;
+		}
+
+		return date.toLocaleString();
+	}
+
+	/**
+	 * Update pagination controls
+	 */
+	function updateActivityPagination(offset, limit, total) {
+		var start   = total > 0 ? offset + 1 : 0;
+		var end     = Math.min( offset + limit, total );
+		var pages   = Math.max( 1, Math.ceil( total / limit ) );
+		var current = activityCurrentPage;
+
+		$( '#webequipe-pdf-activity-summary' ).text(
+			formatString( webequipePdfSearch.strings.showingRecords, start, end, total )
+		);
+
+		$( '#webequipe-pdf-activity-page-info' ).text(
+			formatString( webequipePdfSearch.strings.pageOf, current, pages )
+		);
+
+		$( '#webequipe-pdf-activity-prev' ).prop( 'disabled', current <= 1 );
+		$( '#webequipe-pdf-activity-next' ).prop( 'disabled', current >= pages || total === 0 );
+	}
+
+	/**
+	 * Update last refreshed timestamp
+	 */
+	function updateActivityLastUpdated(mysqlDate) {
+		var label = webequipePdfSearch.strings.justNow;
+		if (mysqlDate) {
+			label = formatActivityDate( mysqlDate );
+		}
+
+		$( '#webequipe-pdf-activity-last-updated' ).text(
+			'Last updated: ' + label
+		);
+	}
+
+	/**
+	 * Handle activity filter changes
+	 */
+	function handleActivityFilterChange() {
+		activityCurrentPage  = 1;
+		activitySearch       = $( '#webequipe-pdf-activity-search' ).val().trim();
+		activityStatusFilter = $( '#webequipe-pdf-activity-status-filter' ).val();
+		activityLimit        = parseInt( $( '#webequipe-pdf-activity-per-page' ).val(), 10 ) || 20;
+		loadActivityList();
+	}
+
+	/**
+	 * Activity pagination previous
+	 */
+	function handleActivityPrev() {
+		if (activityCurrentPage > 1) {
+			activityCurrentPage--;
+			loadActivityList();
+		}
+	}
+
+	/**
+	 * Activity pagination next
+	 */
+	function handleActivityNext() {
+		var pages = Math.ceil( activityTotal / activityLimit );
+		if (activityCurrentPage < pages) {
+			activityCurrentPage++;
+			loadActivityList();
+		}
+	}
+
+	/**
+	 * Export activity log as CSV
+	 */
+	function handleExportActivity() {
+		var $form = $( '<form>', {
+			method: 'POST',
+			action: webequipePdfSearch.ajaxUrl,
+			target: '_blank'
+		} );
+
+		$form.append( $( '<input>', { type: 'hidden', name: 'action', value: 'webequipe_pdf_export_activity' } ) );
+		$form.append( $( '<input>', { type: 'hidden', name: 'nonce', value: webequipePdfSearch.nonce } ) );
+		$form.append( $( '<input>', { type: 'hidden', name: 'search', value: activitySearch } ) );
+		$form.append( $( '<input>', { type: 'hidden', name: 'status_filter', value: activityStatusFilter } ) );
+
+		$( 'body' ).append( $form );
+		$form.trigger( 'submit' );
+		$form.remove();
+	}
+
+	/**
+	 * Check if any record is still processing
+	 */
+	function hasProcessingRecords(records) {
+		if ( ! records) {
+			return false;
+		}
+
+		return records.some(
+			function (record) {
+				return 'processing' === record.index_status || 'pending' === record.index_status;
+			}
+		);
+	}
+
+	/**
+	 * Poll activity list while jobs are running
+	 */
+	function scheduleActivityPoll() {
+		clearActivityPoll();
+		activityPollTimer = setTimeout( loadActivityList, 30000 );
+	}
+
+	/**
+	 * Clear activity poll timer
+	 */
+	function clearActivityPoll() {
+		if (activityPollTimer) {
+			clearTimeout( activityPollTimer );
+			activityPollTimer = null;
+		}
 	}
 
 	/**

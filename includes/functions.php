@@ -33,6 +33,7 @@ function webequipe_pdf_search_set_indexing_time_limit( $seconds ) {
 	$seconds = min( 7200, $seconds );
 
 	if ( function_exists( 'set_time_limit' ) ) {
+		// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- PDF indexing needs extended runtime on shared hosts.
 		@set_time_limit( $seconds );
 	}
 }
@@ -270,6 +271,20 @@ function webequipe_pdf_search_get_indexed_data( $post_id ) {
 		return null;
 	}
 	return Database::get_indexed_pdf( $post_id );
+}
+
+/**
+ * Template tag: Get admin display status for a PDF attachment.
+ *
+ * @since 1.2.0
+ * @param int $post_id WordPress attachment ID.
+ * @return string error|excluded|indexed|processing|scheduled|not_indexed
+ */
+function webequipe_pdf_search_get_display_status( $post_id ) {
+	if ( ! class_exists( __NAMESPACE__ . '\Database' ) ) {
+		return 'not_indexed';
+	}
+	return Database::get_pdf_display_status( $post_id );
 }
 
 /**

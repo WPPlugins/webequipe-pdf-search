@@ -34,12 +34,15 @@ class Admin_Settings {
 		add_action( 'wp_ajax_webequipe_pdf_clear_index', array( $this, 'ajax_clear_index' ) );
 		add_action( 'wp_ajax_webequipe_pdf_scan_pdfs', array( $this, 'ajax_scan_pdfs' ) );
 		add_action( 'wp_ajax_webequipe_pdf_bulk_action', array( $this, 'ajax_bulk_action' ) );
+		add_action( 'wp_ajax_webequipe_pdf_activity_list', array( $this, 'ajax_activity_list' ) );
+		add_action( 'wp_ajax_webequipe_pdf_export_activity', array( $this, 'ajax_export_activity' ) );
 		add_filter( 'manage_media_columns', array( $this, 'add_media_column' ) );
 		add_action( 'manage_media_custom_column', array( $this, 'display_media_column' ), 10, 2 );
 		add_action( 'add_meta_boxes', array( $this, 'add_attachment_meta_box' ) );
 		add_filter( 'bulk_actions-upload', array( $this, 'add_media_bulk_actions' ) );
 		add_filter( 'handle_bulk_actions-upload', array( $this, 'handle_media_bulk_actions' ), 10, 3 );
 		add_action( 'admin_notices', array( $this, 'bulk_action_admin_notices' ) );
+		add_action( 'admin_notices', array( $this, 'maybe_show_legacy_index_notice' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( WEBEQUIPE_PDF_SEARCH_DIR . 'webequipe-pdf-search.php' ), array( $this, 'add_plugin_action_links' ) );
 	}
 
@@ -102,6 +105,15 @@ class Admin_Settings {
 
 		add_submenu_page(
 			'webequipe-pdf-search',
+			__( 'WebEquipe PDF Search - Index Activity', 'webequipe-pdf-search' ),
+			__( 'Index Activity', 'webequipe-pdf-search' ),
+			'manage_options',
+			'webequipe-pdf-search-activity',
+			array( $this, 'render_activity_page' )
+		);
+
+		add_submenu_page(
+			'webequipe-pdf-search',
 			__( 'WebEquipe PDF Search - Help', 'webequipe-pdf-search' ),
 			__( 'Help', 'webequipe-pdf-search' ),
 			'manage_options',
@@ -150,6 +162,26 @@ class Admin_Settings {
 
 		// Fallback for partial/older installations where the new view file is missing.
 		$this->render_settings_page();
+	}
+
+	/**
+	 * Render index activity page
+	 *
+	 * @since 1.2.0
+	 * @return void
+	 */
+	public function render_activity_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$activity_view = WEBEQUIPE_PDF_SEARCH_DIR . 'admin/views/index-activity-page.php';
+		if ( file_exists( $activity_view ) ) {
+			include $activity_view;
+			return;
+		}
+
+		$this->render_dashboard_page();
 	}
 
 	/**
@@ -263,6 +295,51 @@ class Admin_Settings {
 				'max'         => 50,
 				'step'        => 1,
 				'description' => __( 'Number of PDFs to process per batch', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'pages_per_batch',
+			__( 'Pages Per Batch', 'webequipe-pdf-search' ),
+			array( $this, 'render_number_field' ),
+			'webequipe-pdf-search-settings',
+			'webequipe_pdf_search_indexing',
+			array(
+				'field'       => 'pages_per_batch',
+				'min'         => 1,
+				'max'         => 50,
+				'step'        => 1,
+				'description' => __( 'Number of PDF pages to index per background/cron step', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'page_index_threshold',
+			__( 'Page Index Threshold', 'webequipe-pdf-search' ),
+			array( $this, 'render_number_field' ),
+			'webequipe-pdf-search-settings',
+			'webequipe_pdf_search_indexing',
+			array(
+				'field'       => 'page_index_threshold',
+				'min'         => 1,
+				'max'         => 5000,
+				'step'        => 1,
+				'description' => __( 'PDFs with more pages than this use background page-by-page indexing', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'max_page_content_length',
+			__( 'Max Page Content Length', 'webequipe-pdf-search' ),
+			array( $this, 'render_number_field' ),
+			'webequipe-pdf-search-settings',
+			'webequipe_pdf_search_indexing',
+			array(
+				'field'       => 'max_page_content_length',
+				'min'         => 0,
+				'max'         => 10000000,
+				'step'        => 1000,
+				'description' => __( 'Maximum characters stored per page (0 = unlimited). Re-index after changing.', 'webequipe-pdf-search' ),
 			)
 		);
 
@@ -460,9 +537,21 @@ class Admin_Settings {
 				'min' => 10,
 				'max' => 300,
 			),
-			'batch_size'         => array(
+			'batch_size'              => array(
 				'min' => 1,
 				'max' => 50,
+			),
+			'pages_per_batch'         => array(
+				'min' => 1,
+				'max' => 50,
+			),
+			'page_index_threshold'    => array(
+				'min' => 1,
+				'max' => 5000,
+			),
+			'max_page_content_length' => array(
+				'min' => 0,
+				'max' => 10000000,
 			),
 		);
 
@@ -492,6 +581,16 @@ class Admin_Settings {
 		}
 
 		include WEBEQUIPE_PDF_SEARCH_DIR . 'admin/views/settings-page.php';
+	}
+
+	/**
+	 * Render the Pro launch banner on plugin admin pages.
+	 *
+	 * @since 1.2.0
+	 * @return void
+	 */
+	public static function render_pro_banner() {
+		Pro_Launch_Banner::render();
 	}
 
 	/**
@@ -613,8 +712,9 @@ class Admin_Settings {
 			'webequipe-pdf-search-admin',
 			'webequipePdfSearch',
 			array(
-				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( 'webequipe_pdf_search_nonce' ),
+				'ajaxUrl'              => admin_url( 'admin-ajax.php' ),
+				'nonce'                => wp_create_nonce( 'webequipe_pdf_search_nonce' ),
+				'dismissProBannerNonce' => wp_create_nonce( 'webequipe_dismiss_pro_banner' ),
 				'strings' => array(
 					'confirmReindexAll'    => __( 'Are you sure you want to re-index all PDFs? This may take a while.', 'webequipe-pdf-search' ),
 					'confirmClear'         => __( 'Are you sure you want to clear the entire index? This cannot be undone.', 'webequipe-pdf-search' ),
@@ -636,6 +736,10 @@ class Admin_Settings {
 					'suggestDatabase'      => __( 'Ensure the plugin\'s custom index table exists and that the database user can write to it. Deactivate and reactivate the plugin to recreate the table if needed.', 'webequipe-pdf-search' ),
 					'suggestParsing'       => __( 'Open the PDF in a reader, export or print it to a fresh PDF file, then upload and index that new file.', 'webequipe-pdf-search' ),
 					'suggestGeneric'       => __( 'Retry indexing this PDF. If the error persists, try re-saving the file as a new PDF and check your server error logs for more details.', 'webequipe-pdf-search' ),
+					'suggestImageOnly'     => __( 'Save or export your document as a text-based PDF from the original source application, then upload and index again.', 'webequipe-pdf-search' ),
+					'suggestPartialIndex'  => __( 'Only pages with extractable text are included in search. To index additional content, add it as text in your PDF before uploading.', 'webequipe-pdf-search' ),
+					'warningDetailTitle'   => __( 'Partial PDF Index', 'webequipe-pdf-search' ),
+					'partialIndexAriaLabel' => __( 'View partial index details', 'webequipe-pdf-search' ),
 					'indexed'              => __( 'Indexed', 'webequipe-pdf-search' ),
 					'excluded'             => __( 'Excluded', 'webequipe-pdf-search' ),
 					'notIndexed'           => __( 'Not Indexed', 'webequipe-pdf-search' ),
@@ -654,7 +758,25 @@ class Admin_Settings {
 					'progressTemplate'     => __( 'Processed: %1$d | Failed: %2$d | %3$d%%', 'webequipe-pdf-search' ),
 					/* translators: 1: processed count, 2: failed count. */
 					'completedTemplate'    => __( 'Completed | Processed: %1$d | Failed: %2$d', 'webequipe-pdf-search' ),
+					'noActivity'           => __( 'No index activity found', 'webequipe-pdf-search' ),
+					'loadingActivity'      => __( 'Loading activity...', 'webequipe-pdf-search' ),
+					'view'                 => __( 'View', 'webequipe-pdf-search' ),
+					'mediaId'              => __( 'Media ID', 'webequipe-pdf-search' ),
+					/* translators: 1: start record number, 2: end record number, 3: total records. */
+					'showingRecords'       => __( 'Showing %1$d–%2$d of %3$d activity records', 'webequipe-pdf-search' ),
+					/* translators: 1: current page number, 2: total page count. */
+					'pageOf'               => __( 'Page %1$d of %2$d', 'webequipe-pdf-search' ),
+					'previous'             => __( 'Previous', 'webequipe-pdf-search' ),
+					'next'                 => __( 'Next', 'webequipe-pdf-search' ),
+					'statusCompleted'      => __( 'completed', 'webequipe-pdf-search' ),
+					'statusProcessing'     => __( 'processing', 'webequipe-pdf-search' ),
+					'statusPending'        => __( 'pending', 'webequipe-pdf-search' ),
+					'statusFailed'         => __( 'failed', 'webequipe-pdf-search' ),
+					'statusCancelled'      => __( 'cancelled', 'webequipe-pdf-search' ),
+					/* translators: 1: pages indexed so far, 2: total pages in the PDF. */
+					'pagesProgress'        => __( '%1$d of %2$d pages', 'webequipe-pdf-search' ),
 				),
+				'dateFormat' => get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),
 			)
 		);
 
@@ -742,6 +864,7 @@ class Admin_Settings {
 
 		// Also remove any error meta.
 		Database::clear_index_error( $post_id );
+		Database::clear_index_warning( $post_id );
 		delete_post_meta( $post_id, '_webequipe_pdf_indexing_status' );
 
 		// Note: Do NOT set exclusion flag - unindexed files can be re-indexed later.
@@ -777,6 +900,7 @@ class Admin_Settings {
 
 		// Remove any error meta.
 		Database::clear_index_error( $post_id );
+		Database::clear_index_warning( $post_id );
 		delete_post_meta( $post_id, '_webequipe_pdf_indexing_status' );
 
 		// Set excluded flag - this PDF will be skipped in "Re-Index All PDFs".
@@ -859,6 +983,115 @@ class Admin_Settings {
 	}
 
 	/**
+	 * AJAX handler for index activity list
+	 *
+	 * @since 1.2.0
+	 * @return void
+	 */
+	public function ajax_activity_list() {
+		check_ajax_referer( 'webequipe_pdf_search_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Insufficient permissions', 'webequipe-pdf-search' ) ) );
+		}
+
+		$offset        = isset( $_POST['offset'] ) ? absint( wp_unslash( $_POST['offset'] ) ) : 0;
+		$limit         = isset( $_POST['limit'] ) ? absint( wp_unslash( $_POST['limit'] ) ) : 20;
+		$search        = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
+		$status_filter = isset( $_POST['status_filter'] ) ? sanitize_text_field( wp_unslash( $_POST['status_filter'] ) ) : 'all';
+
+		$list  = Database::get_activity_list(
+			array(
+				'offset'        => $offset,
+				'limit'         => $limit,
+				'search'        => $search,
+				'status_filter' => $status_filter,
+			)
+		);
+		$stats = Database::get_activity_statistics();
+
+		wp_send_json_success(
+			array(
+				'stats'   => $stats,
+				'records' => $list['records'],
+				'total'   => $list['total'],
+				'offset'  => $list['offset'],
+				'limit'   => $list['limit'],
+				'updated' => current_time( 'mysql' ),
+			)
+		);
+	}
+
+	/**
+	 * AJAX handler for exporting index activity as CSV
+	 *
+	 * @since 1.2.0
+	 * @return void
+	 */
+	public function ajax_export_activity() {
+		check_ajax_referer( 'webequipe_pdf_search_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Insufficient permissions', 'webequipe-pdf-search' ), '', array( 'response' => 403 ) );
+		}
+
+		$search        = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
+		$status_filter = isset( $_POST['status_filter'] ) ? sanitize_text_field( wp_unslash( $_POST['status_filter'] ) ) : 'all';
+
+		$list = Database::get_activity_list(
+			array(
+				'offset'        => 0,
+				'limit'         => 10000,
+				'search'        => $search,
+				'status_filter' => $status_filter,
+			)
+		);
+
+		$filename = 'index-activity-' . gmdate( 'Y-m-d' ) . '.csv';
+
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
+
+		$output = fopen( 'php://output', 'w' );
+		if ( false === $output ) {
+			wp_die( esc_html__( 'Could not export activity log.', 'webequipe-pdf-search' ) );
+		}
+
+		fputcsv(
+			$output,
+			array(
+				__( 'Document', 'webequipe-pdf-search' ),
+				__( 'Media ID', 'webequipe-pdf-search' ),
+				__( 'Pages', 'webequipe-pdf-search' ),
+				__( 'Status', 'webequipe-pdf-search' ),
+				__( 'Indexed', 'webequipe-pdf-search' ),
+				__( 'Updated', 'webequipe-pdf-search' ),
+				__( 'Error', 'webequipe-pdf-search' ),
+			)
+		);
+
+		foreach ( $list['records'] as $record ) {
+			fputcsv(
+				$output,
+				array(
+					$record['title'],
+					$record['post_id'],
+					$record['page_count'],
+					$record['index_status'],
+					$record['started_at'],
+					$record['display_date'],
+					$record['error_message'],
+				)
+			);
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output stream for CSV download.
+		fclose( $output );
+		exit;
+	}
+
+	/**
 	 * Get PDF list with status
 	 *
 	 * @since 1.0.0
@@ -906,21 +1139,17 @@ class Admin_Settings {
 
 			// Get status.
 			$indexed  = Database::get_indexed_pdf( $post_id );
-			$error    = get_post_meta( $post_id, '_webequipe_pdf_index_error', true );
-			$excluded = get_post_meta( $post_id, '_webequipe_pdf_search_excluded', true );
+			$error    = Database::get_index_error_message( $post_id );
+			$warning  = Database::get_index_warning_message( $post_id );
+			$status   = Database::get_pdf_display_status( $post_id );
 
-			// Determine status.
-			if ( $error ) {
-				$status = 'error';
+			if ( 'error' === $status ) {
 				++$stats['errors'];
-			} elseif ( $excluded ) {
-				$status = 'excluded';
+			} elseif ( 'excluded' === $status ) {
 				++$stats['excluded'];
-			} elseif ( $indexed ) {
-				$status = 'indexed';
+			} elseif ( 'indexed' === $status ) {
 				++$stats['indexed'];
 			} else {
-				$status = 'not_indexed';
 				++$stats['not_indexed'];
 			}
 
@@ -950,6 +1179,7 @@ class Admin_Settings {
 				'status'              => in_array( $status, array( 'indexed', 'not_indexed', 'excluded', 'error' ), true ) ? $status : 'not_indexed',
 				'indexed_date'        => $indexed ? sanitize_text_field( $indexed->indexed_date ) : null,
 				'error_message'       => $error ? sanitize_text_field( $error ) : null,
+				'index_warning'       => $warning ? sanitize_text_field( $warning ) : null,
 			);
 
 			// Apply status filter.
@@ -1029,6 +1259,7 @@ class Admin_Settings {
 					}
 					// Clear error meta.
 					Database::clear_index_error( $post_id );
+		Database::clear_index_warning( $post_id );
 					delete_post_meta( $post_id, '_webequipe_pdf_indexing_status' );
 					break;
 
@@ -1047,6 +1278,7 @@ class Admin_Settings {
 					Database::delete_pdf( $post_id );
 					// Remove error meta.
 					Database::clear_index_error( $post_id );
+		Database::clear_index_warning( $post_id );
 					delete_post_meta( $post_id, '_webequipe_pdf_indexing_status' );
 					// Set exclusion flag.
 					update_post_meta( $post_id, '_webequipe_pdf_search_excluded', true );
@@ -1103,34 +1335,42 @@ class Admin_Settings {
 			return;
 		}
 
-		$indexed      = Database::get_indexed_pdf( $post_id );
-		$error        = get_post_meta( $post_id, '_webequipe_pdf_index_error', true );
-		$excluded     = get_post_meta( $post_id, '_webequipe_pdf_search_excluded', true );
-		$status_label = '';
+		$indexed = Database::get_indexed_pdf( $post_id );
+		$error   = Database::get_index_error_message( $post_id );
+		$warning = Database::get_index_warning_message( $post_id );
+		$status  = Database::get_pdf_display_status( $post_id );
 
 		echo '<div class="webequipe-pdf-index-status" data-post-id="' . esc_attr( $post_id ) . '">';
 
-		if ( $error ) {
+		if ( 'error' === $status && $error ) {
 			echo '<span class="status-badge status-error" title="' . esc_attr( $error ) . '"><span class="dashicons dashicons-warning"></span> ' . esc_html__( 'Error', 'webequipe-pdf-search' ) . '</span>';
 			echo '<button type="button" class="button-link webequipe-pdf-error-details" data-error="' . esc_attr( $error ) . '" aria-label="' . esc_attr__( 'View error details and suggestions', 'webequipe-pdf-search' ) . '"><span class="dashicons dashicons-info-outline"></span></button>';
 			echo '<div class="webequipe-pdf-actions">';
 			echo '<button type="button" class="button button-small webequipe-pdf-reindex-single" data-post-id="' . esc_attr( $post_id ) . '">' . esc_html__( 'Retry', 'webequipe-pdf-search' ) . '</button>';
 			echo '<span class="spinner"></span>';
 			echo '</div>';
-		} elseif ( $excluded ) {
+		} elseif ( 'excluded' === $status ) {
 			echo '<span class="status-badge status-excluded"><span class="dashicons dashicons-hidden"></span> ' . esc_html__( 'Excluded', 'webequipe-pdf-search' ) . '</span>';
 			echo '<div class="webequipe-pdf-actions">';
 			echo '<button type="button" class="button button-small webequipe-pdf-include-single" data-post-id="' . esc_attr( $post_id ) . '" title="' . esc_attr__( 'Include this PDF so it can be indexed', 'webequipe-pdf-search' ) . '">' . esc_html__( 'Include', 'webequipe-pdf-search' ) . '</button>';
 			echo '<span class="spinner"></span>';
 			echo '</div>';
-		} elseif ( $indexed ) {
-			echo '<span class="status-badge status-indexed"><span class="dashicons dashicons-yes-alt"></span> ' . esc_html__( 'Indexed', 'webequipe-pdf-search' ) . '</span>';
+		} elseif ( 'indexed' === $status && $indexed ) {
+			$indexed_title = $warning ? $warning : '';
+			echo '<span class="status-badge status-indexed"' . ( $indexed_title ? ' title="' . esc_attr( $indexed_title ) . '"' : '' ) . '><span class="dashicons dashicons-yes-alt"></span> ' . esc_html__( 'Indexed', 'webequipe-pdf-search' ) . '</span>';
+			if ( $warning ) {
+				echo '<button type="button" class="button-link webequipe-pdf-index-warning" data-warning="' . esc_attr( $warning ) . '" aria-label="' . esc_attr__( 'View partial index details', 'webequipe-pdf-search' ) . '"><span class="dashicons dashicons-info-outline"></span></button>';
+			}
 			echo '<br><small>' . esc_html( date_i18n( get_option( 'date_format' ), strtotime( $indexed->indexed_date ) ) ) . '</small>';
 			echo '<div class="webequipe-pdf-actions">';
 			echo '<button type="button" class="button button-small webequipe-pdf-unindex-single" data-post-id="' . esc_attr( $post_id ) . '" title="' . esc_attr__( 'Remove from search index (can be re-indexed later)', 'webequipe-pdf-search' ) . '">' . esc_html__( 'Unindex', 'webequipe-pdf-search' ) . '</button> ';
 			echo '<button type="button" class="button button-small webequipe-pdf-exclude-single" data-post-id="' . esc_attr( $post_id ) . '" title="' . esc_attr__( 'Exclude from indexing permanently', 'webequipe-pdf-search' ) . '">' . esc_html__( 'Exclude', 'webequipe-pdf-search' ) . '</button>';
 			echo '<span class="spinner"></span>';
 			echo '</div>';
+		} elseif ( in_array( $status, array( 'processing', 'scheduled' ), true ) ) {
+			$label = 'scheduled' === $status ? __( 'Scheduled', 'webequipe-pdf-search' ) : __( 'Processing...', 'webequipe-pdf-search' );
+			$class = 'scheduled' === $status ? 'status-scheduled' : 'status-processing';
+			echo '<span class="status-badge ' . esc_attr( $class ) . '"><span class="dashicons dashicons-update"></span> ' . esc_html( $label ) . '</span>';
 		} else {
 			echo '<span class="status-badge status-not-indexed"><span class="dashicons dashicons-minus"></span> ' . esc_html__( 'Not Indexed', 'webequipe-pdf-search' ) . '</span>';
 			echo '<div class="webequipe-pdf-actions">';
@@ -1174,10 +1414,12 @@ class Admin_Settings {
 			return;
 		}
 
-		$indexed  = Database::get_indexed_pdf( $post->ID );
-		$error    = get_post_meta( $post->ID, '_webequipe_pdf_index_error', true );
-		$status   = get_post_meta( $post->ID, '_webequipe_pdf_indexing_status', true );
-		$excluded = get_post_meta( $post->ID, '_webequipe_pdf_search_excluded', true );
+		$indexed        = Database::get_indexed_pdf( $post->ID );
+		$error          = Database::get_index_error_message( $post->ID );
+		$warning        = Database::get_index_warning_message( $post->ID );
+		$display_status = Database::get_pdf_display_status( $post->ID );
+		$status         = get_post_meta( $post->ID, '_webequipe_pdf_indexing_status', true );
+		$excluded       = 'excluded' === $display_status;
 
 		include WEBEQUIPE_PDF_SEARCH_DIR . 'admin/views/attachment-meta-box.php';
 	}
@@ -1262,6 +1504,7 @@ class Admin_Settings {
 					}
 					// Clear error meta.
 					Database::clear_index_error( $post_id );
+		Database::clear_index_warning( $post_id );
 					delete_post_meta( $post_id, '_webequipe_pdf_indexing_status' );
 					break;
 
@@ -1281,6 +1524,7 @@ class Admin_Settings {
 
 					// Remove error meta.
 					Database::clear_index_error( $post_id );
+		Database::clear_index_warning( $post_id );
 					delete_post_meta( $post_id, '_webequipe_pdf_indexing_status' );
 
 					// Set exclusion flag.
@@ -1414,5 +1658,30 @@ class Admin_Settings {
 		);
 		array_unshift( $links, $settings_link );
 		return $links;
+	}
+
+	/**
+	 * Admin notice when legacy index is in use (re-index for per-page search).
+	 *
+	 * @since 1.2.0
+	 * @return void
+	 */
+	public function maybe_show_legacy_index_notice() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		if ( ! Database::uses_legacy_index() ) {
+			return;
+		}
+
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || strpos( $screen->id, 'webequipe-pdf-search' ) === false ) {
+			return;
+		}
+
+		echo '<div class="notice notice-info"><p>';
+		echo esc_html__( 'Per-page PDF indexing is available. Run Re-index All PDFs to rebuild your index and search the full text of each document.', 'webequipe-pdf-search' );
+		echo '</p></div>';
 	}
 }
