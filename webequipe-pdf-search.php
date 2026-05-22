@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WebEquipe PDF Search
  * Description: Indexes PDF files and integrates their content into WordPress search results
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: WebEquipe
  * Plugin URI: https://webequipe.com/pdf-search/
  * Author URI: https://webequipe.com
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Current plugin version.
  */
-define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '1.2.0' );
+define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '1.2.1' );
 
 /**
  * Plugin directory path.
@@ -159,12 +159,12 @@ function webequipe_pdf_search_run() {
 	}
 
 	// Check WordPress version.
-	if ( version_compare( get_bloginfo( 'version' ), '5.8', '<' ) ) {
+	if ( version_compare( get_bloginfo( 'version' ), '6.2', '<' ) ) {
 		add_action(
 			'admin_notices',
 			function () {
 				echo '<div class="notice notice-error"><p>';
-				echo esc_html__( 'WebEquipe PDF Search requires WordPress 5.8 or higher. Please upgrade WordPress.', 'webequipe-pdf-search' );
+				echo esc_html__( 'WebEquipe PDF Search requires WordPress 6.2 or higher. Please upgrade WordPress.', 'webequipe-pdf-search' );
 				echo '</p></div>';
 			}
 		);

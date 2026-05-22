@@ -213,23 +213,26 @@ class Admin_Settings {
 			)
 		);
 
-		// General Settings Section.
-		add_settings_section(
-			'webequipe_pdf_search_general',
-			__( 'General Settings', 'webequipe-pdf-search' ),
-			array( $this, 'render_section_description' ),
-			'webequipe-pdf-search-settings'
-		);
+		$page = 'webequipe-pdf-search-settings';
 
+		add_settings_section( 'webequipe_pdf_search_general', '', '__return_false', $page );
+		add_settings_section( 'webequipe_pdf_search_processing', '', '__return_false', $page );
+		add_settings_section( 'webequipe_pdf_search_visibility', '', '__return_false', $page );
+		add_settings_section( 'webequipe_pdf_search_display', '', '__return_false', $page );
+		add_settings_section( 'webequipe_pdf_search_advanced', '', '__return_false', $page );
+		add_settings_section( 'webequipe_pdf_search_danger', '', '__return_false', $page );
+
+		// General Settings.
 		add_settings_field(
 			'enable_indexing',
 			__( 'Enable PDF Indexing', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search-settings',
+			$page,
 			'webequipe_pdf_search_general',
 			array(
-				'field' => 'enable_indexing',
-				'label' => __( 'Automatically index PDFs when uploaded', 'webequipe-pdf-search' ),
+				'field'            => 'enable_indexing',
+				'row_description'  => __( 'Automatically index PDFs when they are uploaded to the media library.', 'webequipe-pdf-search' ),
+				'label'            => __( 'Automatically index PDFs when uploaded', 'webequipe-pdf-search' ),
 			)
 		);
 
@@ -237,11 +240,29 @@ class Admin_Settings {
 			'enable_search',
 			__( 'Enable Search Integration', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search-settings',
+			$page,
 			'webequipe_pdf_search_general',
 			array(
-				'field' => 'enable_search',
-				'label' => __( 'Include PDFs in WordPress search results', 'webequipe-pdf-search' ),
+				'field'           => 'enable_search',
+				'row_description' => __( 'Include PDFs in WordPress search results.', 'webequipe-pdf-search' ),
+				'label'           => __( 'Include PDFs in WordPress search results', 'webequipe-pdf-search' ),
+			)
+		);
+
+		// Processing Settings.
+		add_settings_field(
+			'batch_size',
+			__( 'Batch Size', 'webequipe-pdf-search' ),
+			array( $this, 'render_number_field' ),
+			$page,
+			'webequipe_pdf_search_processing',
+			array(
+				'field'           => 'batch_size',
+				'row_description' => __( 'Number of PDFs to process per batch.', 'webequipe-pdf-search' ),
+				'min'             => 1,
+				'max'             => 50,
+				'step'            => 1,
+				'control_hint'    => __( 'Recommended: 5–10 for shared hosting, 10–25 for stronger servers.', 'webequipe-pdf-search' ),
 			)
 		);
 
@@ -249,221 +270,16 @@ class Admin_Settings {
 			'max_file_size',
 			__( 'Maximum File Size', 'webequipe-pdf-search' ),
 			array( $this, 'render_number_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_general',
+			$page,
+			'webequipe_pdf_search_processing',
 			array(
-				'field'       => 'max_file_size',
-				'min'         => 1048576,
-				'max'         => 524288000,
-				'step'        => 1048576,
-				'description' => __( 'Maximum file size in bytes (default: 50MB)', 'webequipe-pdf-search' ),
-			)
-		);
-
-		add_settings_field(
-			'excerpt_length',
-			__( 'Search Result Excerpt Length', 'webequipe-pdf-search' ),
-			array( $this, 'render_number_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_general',
-			array(
-				'field'       => 'excerpt_length',
-				'min'         => 50,
-				'max'         => 1000,
-				'step'        => 10,
-				'description' => __( 'Character length for search result excerpts', 'webequipe-pdf-search' ),
-			)
-		);
-
-		// Indexing Options Section.
-		add_settings_section(
-			'webequipe_pdf_search_indexing',
-			__( 'Indexing Options', 'webequipe-pdf-search' ),
-			null,
-			'webequipe-pdf-search-settings'
-		);
-
-		add_settings_field(
-			'batch_size',
-			__( 'Batch Size', 'webequipe-pdf-search' ),
-			array( $this, 'render_number_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_indexing',
-			array(
-				'field'       => 'batch_size',
-				'min'         => 1,
-				'max'         => 50,
-				'step'        => 1,
-				'description' => __( 'Number of PDFs to process per batch', 'webequipe-pdf-search' ),
-			)
-		);
-
-		add_settings_field(
-			'pages_per_batch',
-			__( 'Pages Per Batch', 'webequipe-pdf-search' ),
-			array( $this, 'render_number_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_indexing',
-			array(
-				'field'       => 'pages_per_batch',
-				'min'         => 1,
-				'max'         => 50,
-				'step'        => 1,
-				'description' => __( 'Number of PDF pages to index per background/cron step', 'webequipe-pdf-search' ),
-			)
-		);
-
-		add_settings_field(
-			'page_index_threshold',
-			__( 'Page Index Threshold', 'webequipe-pdf-search' ),
-			array( $this, 'render_number_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_indexing',
-			array(
-				'field'       => 'page_index_threshold',
-				'min'         => 1,
-				'max'         => 5000,
-				'step'        => 1,
-				'description' => __( 'PDFs with more pages than this use background page-by-page indexing', 'webequipe-pdf-search' ),
-			)
-		);
-
-		add_settings_field(
-			'max_page_content_length',
-			__( 'Max Page Content Length', 'webequipe-pdf-search' ),
-			array( $this, 'render_number_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_indexing',
-			array(
-				'field'       => 'max_page_content_length',
-				'min'         => 0,
-				'max'         => 10000000,
-				'step'        => 1000,
-				'description' => __( 'Maximum characters stored per page (0 = unlimited). Re-index after changing.', 'webequipe-pdf-search' ),
-			)
-		);
-
-		// Search Display Options Section.
-		add_settings_section(
-			'webequipe_pdf_search_display',
-			__( 'Search Display Options', 'webequipe-pdf-search' ),
-			null,
-			'webequipe-pdf-search-settings'
-		);
-
-		add_settings_field(
-			'show_pdf_icon',
-			__( 'Show PDF Icon', 'webequipe-pdf-search' ),
-			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_display',
-			array(
-				'field' => 'show_pdf_icon',
-				'label' => __( 'Display PDF icon in search results', 'webequipe-pdf-search' ),
-			)
-		);
-
-		add_settings_field(
-			'show_file_size',
-			__( 'Show File Size', 'webequipe-pdf-search' ),
-			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_display',
-			array(
-				'field' => 'show_file_size',
-				'label' => __( 'Display file size in search results', 'webequipe-pdf-search' ),
-			)
-		);
-
-		add_settings_field(
-			'show_page_count',
-			__( 'Show Number of Pages', 'webequipe-pdf-search' ),
-			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_display',
-			array(
-				'field' => 'show_page_count',
-				'label' => __( 'Display number of pages in search results', 'webequipe-pdf-search' ),
-			)
-		);
-
-		add_settings_field(
-			'show_modified_date',
-			__( 'Show Last Updated Date', 'webequipe-pdf-search' ),
-			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_display',
-			array(
-				'field' => 'show_modified_date',
-				'label' => __( 'Display last updated date in search results', 'webequipe-pdf-search' ),
-			)
-		);
-
-		add_settings_field(
-			'show_author',
-			__( 'Show Author', 'webequipe-pdf-search' ),
-			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_display',
-			array(
-				'field' => 'show_author',
-				'label' => __( 'Display uploader/author in search result meta (e.g. Author: Name)', 'webequipe-pdf-search' ),
-			)
-		);
-
-		add_settings_field(
-			'show_preview',
-			__( 'Show PDF Preview', 'webequipe-pdf-search' ),
-			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_display',
-			array(
-				'field' => 'show_preview',
-				'label' => __( 'Display PDF thumbnail preview in search results', 'webequipe-pdf-search' ),
-			)
-		);
-
-		add_settings_field(
-			'show_summary',
-			__( 'Show Summary Text', 'webequipe-pdf-search' ),
-			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_display',
-			array(
-				'field' => 'show_summary',
-				'label' => __( 'Display summary/snippet text in search results', 'webequipe-pdf-search' ),
-			)
-		);
-
-		// Advanced Settings Section.
-		add_settings_section(
-			'webequipe_pdf_search_advanced',
-			__( 'Advanced Settings', 'webequipe-pdf-search' ),
-			null,
-			'webequipe-pdf-search-settings'
-		);
-
-		add_settings_field(
-			'enable_debug',
-			__( 'Enable Debug Logging', 'webequipe-pdf-search' ),
-			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_advanced',
-			array(
-				'field' => 'enable_debug',
-				'label' => __( 'Log detailed debugging information', 'webequipe-pdf-search' ),
-			)
-		);
-
-		add_settings_field(
-			'memory_limit',
-			__( 'Memory Limit', 'webequipe-pdf-search' ),
-			array( $this, 'render_text_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_advanced',
-			array(
-				'field'       => 'memory_limit',
-				'description' => __( 'PHP memory limit for PDF processing (e.g., 256M)', 'webequipe-pdf-search' ),
+				'field'              => 'max_file_size',
+				'row_description'    => __( 'Maximum PDF file size allowed for indexing (stored in bytes).', 'webequipe-pdf-search' ),
+				'min'                => 1048576,
+				'max'                => 524288000,
+				'step'               => 1048576,
+				'show_size_readable' => true,
+				'control_hint'       => __( 'Default: 52,428,800 bytes (50 MB). Increase only if you index larger PDFs.', 'webequipe-pdf-search' ),
 			)
 		);
 
@@ -471,38 +287,227 @@ class Admin_Settings {
 			'processing_timeout',
 			__( 'Processing Timeout', 'webequipe-pdf-search' ),
 			array( $this, 'render_number_field' ),
-			'webequipe-pdf-search-settings',
+			$page,
+			'webequipe_pdf_search_processing',
+			array(
+				'field'           => 'processing_timeout',
+				'row_description' => __( 'Maximum processing time for each PDF.', 'webequipe-pdf-search' ),
+				'min'             => 10,
+				'max'             => 300,
+				'step'            => 10,
+				'control_hint'    => __( 'Time in seconds. Increase only if large PDFs fail during processing.', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'pages_per_batch',
+			__( 'Pages Per Batch', 'webequipe-pdf-search' ),
+			array( $this, 'render_number_field' ),
+			$page,
+			'webequipe_pdf_search_processing',
+			array(
+				'field'           => 'pages_per_batch',
+				'row_description' => __( 'Pages indexed per background or cron step for large PDFs.', 'webequipe-pdf-search' ),
+				'min'             => 1,
+				'max'             => 50,
+				'step'            => 1,
+				'control_hint'    => __( 'Lower this if page-by-page indexing stops early or times out.', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'page_index_threshold',
+			__( 'Page Index Threshold', 'webequipe-pdf-search' ),
+			array( $this, 'render_number_field' ),
+			$page,
+			'webequipe_pdf_search_processing',
+			array(
+				'field'           => 'page_index_threshold',
+				'row_description' => __( 'PDFs with more pages than this use background page-by-page indexing.', 'webequipe-pdf-search' ),
+				'min'             => 1,
+				'max'             => 5000,
+				'step'            => 1,
+				'control_hint'    => __( 'Default: 50. Large manuals benefit from background mode.', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'max_page_content_length',
+			__( 'Max Page Content Length', 'webequipe-pdf-search' ),
+			array( $this, 'render_number_field' ),
+			$page,
+			'webequipe_pdf_search_processing',
+			array(
+				'field'           => 'max_page_content_length',
+				'row_description' => __( 'Maximum characters stored per page in the search index.', 'webequipe-pdf-search' ),
+				'min'             => 0,
+				'max'             => 10000000,
+				'step'            => 1000,
+				'control_hint'    => __( '0 = unlimited per page. Re-index after changing this value.', 'webequipe-pdf-search' ),
+			)
+		);
+
+		// Search Visibility.
+		add_settings_field(
+			'excerpt_length',
+			__( 'Search Result Excerpt Length', 'webequipe-pdf-search' ),
+			array( $this, 'render_number_field' ),
+			$page,
+			'webequipe_pdf_search_visibility',
+			array(
+				'field'           => 'excerpt_length',
+				'row_description' => __( 'Character length used for search result snippets.', 'webequipe-pdf-search' ),
+				'min'             => 50,
+				'max'             => 1000,
+				'step'            => 10,
+				'control_hint'    => __( 'Recommended: 160–240 characters.', 'webequipe-pdf-search' ),
+			)
+		);
+
+		// Search Result Display (toggle layout).
+		add_settings_field(
+			'show_pdf_icon',
+			__( 'PDF Icon', 'webequipe-pdf-search' ),
+			array( $this, 'render_checkbox_field' ),
+			$page,
+			'webequipe_pdf_search_display',
+			array(
+				'field'           => 'show_pdf_icon',
+				'layout'          => 'toggle',
+				'row_description' => __( 'Display a PDF icon beside each result.', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'show_file_size',
+			__( 'File Size', 'webequipe-pdf-search' ),
+			array( $this, 'render_checkbox_field' ),
+			$page,
+			'webequipe_pdf_search_display',
+			array(
+				'field'           => 'show_file_size',
+				'layout'          => 'toggle',
+				'row_description' => __( 'Show the PDF file size in result metadata.', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'show_page_count',
+			__( 'Number of Pages', 'webequipe-pdf-search' ),
+			array( $this, 'render_checkbox_field' ),
+			$page,
+			'webequipe_pdf_search_display',
+			array(
+				'field'           => 'show_page_count',
+				'layout'          => 'toggle',
+				'row_description' => __( 'Show total page count for indexed PDFs.', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'show_modified_date',
+			__( 'Last Updated Date', 'webequipe-pdf-search' ),
+			array( $this, 'render_checkbox_field' ),
+			$page,
+			'webequipe_pdf_search_display',
+			array(
+				'field'           => 'show_modified_date',
+				'layout'          => 'toggle',
+				'row_description' => __( 'Display the last updated date in search result metadata.', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'show_author',
+			__( 'Author', 'webequipe-pdf-search' ),
+			array( $this, 'render_checkbox_field' ),
+			$page,
+			'webequipe_pdf_search_display',
+			array(
+				'field'           => 'show_author',
+				'layout'          => 'toggle',
+				'row_description' => __( 'Display uploader or author name in result metadata.', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'show_preview',
+			__( 'PDF Preview Thumbnail', 'webequipe-pdf-search' ),
+			array( $this, 'render_checkbox_field' ),
+			$page,
+			'webequipe_pdf_search_display',
+			array(
+				'field'           => 'show_preview',
+				'layout'          => 'toggle',
+				'row_description' => __( 'Show a small PDF thumbnail preview in search results.', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'show_summary',
+			__( 'Summary Text', 'webequipe-pdf-search' ),
+			array( $this, 'render_checkbox_field' ),
+			$page,
+			'webequipe_pdf_search_display',
+			array(
+				'field'           => 'show_summary',
+				'layout'          => 'toggle',
+				'row_description' => __( 'Display summary or snippet text below each result.', 'webequipe-pdf-search' ),
+			)
+		);
+
+		// Advanced Settings.
+		add_settings_field(
+			'enable_debug',
+			__( 'Debug Logging', 'webequipe-pdf-search' ),
+			array( $this, 'render_checkbox_field' ),
+			$page,
 			'webequipe_pdf_search_advanced',
 			array(
-				'field'       => 'processing_timeout',
-				'min'         => 10,
-				'max'         => 300,
-				'step'        => 10,
-				'description' => __( 'Maximum processing time in seconds', 'webequipe-pdf-search' ),
+				'field'           => 'enable_debug',
+				'row_description' => __( 'Log detailed debugging information for troubleshooting.', 'webequipe-pdf-search' ),
+				'label'           => __( 'Enable debug logging', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
+			'memory_limit',
+			__( 'Memory Limit', 'webequipe-pdf-search' ),
+			array( $this, 'render_text_field' ),
+			$page,
+			'webequipe_pdf_search_advanced',
+			array(
+				'field'              => 'memory_limit',
+				'row_description'    => __( 'PHP memory limit used during PDF processing.', 'webequipe-pdf-search' ),
+				'show_server_memory' => true,
 			)
 		);
 
 		add_settings_field(
 			'enable_background',
-			__( 'Enable Background Processing', 'webequipe-pdf-search' ),
+			__( 'Background Processing', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search-settings',
+			$page,
 			'webequipe_pdf_search_advanced',
 			array(
-				'field' => 'enable_background',
-				'label' => __( 'Process large PDFs in background', 'webequipe-pdf-search' ),
+				'field'           => 'enable_background',
+				'row_description' => __( 'Process large PDFs in the background when possible.', 'webequipe-pdf-search' ),
+				'label'           => __( 'Enable background processing', 'webequipe-pdf-search' ),
 			)
 		);
 
+		// Danger Zone.
 		add_settings_field(
 			'delete_on_uninstall',
 			__( 'Delete Data on Uninstall', 'webequipe-pdf-search' ),
 			array( $this, 'render_checkbox_field' ),
-			'webequipe-pdf-search-settings',
-			'webequipe_pdf_search_advanced',
+			$page,
+			'webequipe_pdf_search_danger',
 			array(
-				'field' => 'delete_on_uninstall',
-				'label' => __( 'Remove all plugin data when uninstalled', 'webequipe-pdf-search' ),
+				'field'           => 'delete_on_uninstall',
+				'row_description' => __( 'Remove all plugin data when the plugin is uninstalled.', 'webequipe-pdf-search' ),
+				'label'           => __( 'Remove all plugin data on uninstall', 'webequipe-pdf-search' ),
+				'control_hint'    => __( 'This should stay disabled for most websites.', 'webequipe-pdf-search' ),
 			)
 		);
 	}
@@ -594,17 +599,124 @@ class Admin_Settings {
 	}
 
 	/**
-	 * Render section description
+	 * Render all settings sections as Pro-style cards.
 	 *
-	 * @since 1.0.0
+	 * @since 1.2.1
 	 * @return void
 	 */
-	public function render_section_description() {
-		echo '<p>' . esc_html__( 'Configure general PDF search settings.', 'webequipe-pdf-search' ) . '</p>';
+	public static function render_settings_page_cards() {
+		$cards = array(
+			array(
+				'id'       => 'webequipe_pdf_search_general',
+				'title'    => __( 'General Settings', 'webequipe-pdf-search' ),
+				'subtitle' => __( 'Control indexing and WordPress search integration.', 'webequipe-pdf-search' ),
+				'danger'   => false,
+			),
+			array(
+				'id'       => 'webequipe_pdf_search_processing',
+				'title'    => __( 'Processing Settings', 'webequipe-pdf-search' ),
+				'subtitle' => __( 'Control file limits and batch processing behavior.', 'webequipe-pdf-search' ),
+				'danger'   => false,
+			),
+			array(
+				'id'       => 'webequipe_pdf_search_visibility',
+				'title'    => __( 'Search Visibility', 'webequipe-pdf-search' ),
+				'subtitle' => __( 'Control how much text appears in search result snippets.', 'webequipe-pdf-search' ),
+				'danger'   => false,
+			),
+			array(
+				'id'       => 'webequipe_pdf_search_display',
+				'title'    => __( 'Search Result Display', 'webequipe-pdf-search' ),
+				'subtitle' => __( 'Choose which metadata should appear in PDF search results.', 'webequipe-pdf-search' ),
+				'danger'   => false,
+			),
+			array(
+				'id'       => 'webequipe_pdf_search_advanced',
+				'title'    => __( 'Advanced Settings', 'webequipe-pdf-search' ),
+				'subtitle' => __( 'Technical settings for debugging and server processing.', 'webequipe-pdf-search' ),
+				'danger'   => false,
+			),
+			array(
+				'id'       => 'webequipe_pdf_search_danger',
+				'title'    => __( 'Danger Zone', 'webequipe-pdf-search' ),
+				'subtitle' => __( 'These settings can remove plugin data. Use carefully.', 'webequipe-pdf-search' ),
+				'danger'   => true,
+			),
+		);
+
+		foreach ( $cards as $card ) {
+			self::render_settings_card(
+				$card['id'],
+				$card['title'],
+				$card['subtitle'],
+				$card['danger']
+			);
+		}
 	}
 
 	/**
-	 * Render checkbox field
+	 * Render one settings card and its fields.
+	 *
+	 * @since 1.2.1
+	 * @param string $section_id Settings section ID.
+	 * @param string $title      Card title.
+	 * @param string $subtitle   Card subtitle.
+	 * @param bool   $is_danger  Whether this is the danger zone card.
+	 * @return void
+	 */
+	public static function render_settings_card( $section_id, $title, $subtitle, $is_danger = false ) {
+		global $wp_settings_fields;
+
+		$page   = 'webequipe-pdf-search-settings';
+		$fields = isset( $wp_settings_fields[ $page ][ $section_id ] ) ? $wp_settings_fields[ $page ][ $section_id ] : array();
+
+		if ( empty( $fields ) ) {
+			return;
+		}
+
+		$card_class = 'webequipe-pdf-settings-card';
+		if ( $is_danger ) {
+			$card_class .= ' webequipe-pdf-settings-card--danger';
+		}
+
+		echo '<div class="' . esc_attr( $card_class ) . '">';
+		echo '<div class="webequipe-pdf-settings-card-header">';
+		echo '<h2 class="webequipe-pdf-settings-card-title">' . esc_html( $title ) . '</h2>';
+		if ( $subtitle ) {
+			echo '<p class="webequipe-pdf-settings-card-subtitle">' . esc_html( $subtitle ) . '</p>';
+		}
+		echo '</div>';
+		echo '<div class="webequipe-pdf-settings-card-body">';
+
+		foreach ( $fields as $field ) {
+			$args = isset( $field['args'] ) && is_array( $field['args'] ) ? $field['args'] : array();
+			$row_description = isset( $args['row_description'] ) ? $args['row_description'] : '';
+			$layout          = isset( $args['layout'] ) ? $args['layout'] : '';
+
+			$row_class = 'webequipe-pdf-settings-row';
+			if ( 'toggle' === $layout ) {
+				$row_class .= ' webequipe-pdf-settings-row--toggle';
+			}
+
+			echo '<div class="' . esc_attr( $row_class ) . '">';
+			echo '<div class="webequipe-pdf-settings-row-main">';
+			echo '<div class="webequipe-pdf-settings-row-label">' . esc_html( $field['title'] ) . '</div>';
+			if ( $row_description ) {
+				echo '<p class="webequipe-pdf-settings-row-desc">' . esc_html( $row_description ) . '</p>';
+			}
+			echo '</div>';
+			echo '<div class="webequipe-pdf-settings-row-control">';
+			call_user_func( $field['callback'], $args );
+			echo '</div>';
+			echo '</div>';
+		}
+
+		echo '</div>';
+		echo '</div>';
+	}
+
+	/**
+	 * Render checkbox field (control only; row label rendered by card).
 	 *
 	 * @since 1.0.0
 	 * @param array $args Field arguments.
@@ -614,16 +726,35 @@ class Admin_Settings {
 		$settings = Database::get_settings();
 		$field    = $args['field'];
 		$value    = isset( $settings[ $field ] ) ? $settings[ $field ] : false;
+		$layout   = isset( $args['layout'] ) ? $args['layout'] : 'checkbox';
+		$label    = isset( $args['label'] ) ? $args['label'] : '';
+
+		if ( 'toggle' === $layout ) {
+			?>
+			<label class="webequipe-pdf-toggle">
+				<input type="checkbox" class="webequipe-pdf-toggle-input" name="webequipe_pdf_search_settings[<?php echo esc_attr( $field ); ?>]" value="1" <?php checked( $value, true ); ?>>
+				<span class="webequipe-pdf-toggle-track" aria-hidden="true"></span>
+				<span class="screen-reader-text"><?php echo esc_html( isset( $args['row_description'] ) ? $args['row_description'] : $field ); ?></span>
+			</label>
+			<?php
+			return;
+		}
+
 		?>
-		<label>
+		<label class="webequipe-pdf-settings-checkbox-control">
 			<input type="checkbox" name="webequipe_pdf_search_settings[<?php echo esc_attr( $field ); ?>]" value="1" <?php checked( $value, true ); ?>>
-			<?php echo esc_html( $args['label'] ); ?>
+			<?php
+			if ( $label ) {
+				echo esc_html( $label );
+			}
+			?>
 		</label>
 		<?php
+		$this->render_control_hint( $args );
 	}
 
 	/**
-	 * Render number field
+	 * Render number field (control only).
 	 *
 	 * @since 1.0.0
 	 * @param array $args Field arguments.
@@ -637,15 +768,25 @@ class Admin_Settings {
 		$max      = isset( $args['max'] ) ? $args['max'] : '';
 		$step     = isset( $args['step'] ) ? $args['step'] : 1;
 		?>
-		<input type="number" name="webequipe_pdf_search_settings[<?php echo esc_attr( $field ); ?>]" value="<?php echo esc_attr( $value ); ?>" min="<?php echo esc_attr( $min ); ?>" max="<?php echo esc_attr( $max ); ?>" step="<?php echo esc_attr( $step ); ?>" class="regular-text">
-		<?php if ( isset( $args['description'] ) ) : ?>
-			<p class="description"><?php echo esc_html( $args['description'] ); ?></p>
-		<?php endif; ?>
+		<input type="number" name="webequipe_pdf_search_settings[<?php echo esc_attr( $field ); ?>]" value="<?php echo esc_attr( $value ); ?>" min="<?php echo esc_attr( $min ); ?>" max="<?php echo esc_attr( $max ); ?>" step="<?php echo esc_attr( $step ); ?>" class="webequipe-pdf-settings-input">
 		<?php
+		if ( ! empty( $args['show_size_readable'] ) && is_numeric( $value ) && (int) $value > 0 ) {
+			printf(
+				'<p class="webequipe-pdf-settings-control-hint">%s</p>',
+				esc_html(
+					sprintf(
+						/* translators: %s: human-readable file size. */
+						__( 'Equivalent to approximately %s.', 'webequipe-pdf-search' ),
+						size_format( (int) $value )
+					)
+				)
+			);
+		}
+		$this->render_control_hint( $args );
 	}
 
 	/**
-	 * Render text field
+	 * Render text field (control only).
 	 *
 	 * @since 1.0.0
 	 * @param array $args Field arguments.
@@ -656,11 +797,41 @@ class Admin_Settings {
 		$field    = $args['field'];
 		$value    = isset( $settings[ $field ] ) ? $settings[ $field ] : '';
 		?>
-		<input type="text" name="webequipe_pdf_search_settings[<?php echo esc_attr( $field ); ?>]" value="<?php echo esc_attr( $value ); ?>" class="regular-text">
-		<?php if ( isset( $args['description'] ) ) : ?>
-			<p class="description"><?php echo esc_html( $args['description'] ); ?></p>
-		<?php endif; ?>
+		<input type="text" name="webequipe_pdf_search_settings[<?php echo esc_attr( $field ); ?>]" value="<?php echo esc_attr( $value ); ?>" class="webequipe-pdf-settings-input">
 		<?php
+		if ( ! empty( $args['show_server_memory'] ) ) {
+			$server_memory = ini_get( 'memory_limit' );
+			if ( $server_memory ) {
+				printf(
+					'<p class="webequipe-pdf-settings-control-hint">%s</p>',
+					esc_html(
+						sprintf(
+							/* translators: %s: PHP memory_limit from server. */
+							__( 'Current server memory limit: %s.', 'webequipe-pdf-search' ),
+							$server_memory
+						)
+					)
+				);
+			}
+		}
+		$this->render_control_hint( $args );
+	}
+
+	/**
+	 * Output optional helper text below a settings control.
+	 *
+	 * @since 1.2.1
+	 * @param array $args Field arguments.
+	 * @return void
+	 */
+	private function render_control_hint( $args ) {
+		if ( empty( $args['control_hint'] ) ) {
+			return;
+		}
+		printf(
+			'<p class="webequipe-pdf-settings-control-hint">%s</p>',
+			esc_html( $args['control_hint'] )
+		);
 	}
 
 	/**

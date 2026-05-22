@@ -2,17 +2,17 @@
 Contributors: webequipe, bdsarwar
 Tags: pdf, search, document search, full-text search, media search
 Requires at least: 6.2
-Tested up to: 6.9
-Stable tag: 1.2.0
+Tested up to: 7.0
+Stable tag: 1.2.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Search inside your PDF documents. Index text-based PDFs and show their content in WordPress search.
+Search inside your PDF documents. Index text-based PDFs page by page and show their content in WordPress search.
 
 == Description ==
 
-**WebEquipe PDF Search** indexes your PDF files and makes their text searchable. When visitors search your site, they see results from both your posts/pages and the content inside your PDFs.
+**WebEquipe PDF Search** indexes your PDF files and makes their text searchable. When visitors search your site, they see results from both your posts/pages and the content inside your PDFs. Search returns one result per PDF with an excerpt from the best-matching page.
 
 = Video =
 
@@ -20,41 +20,44 @@ Watch the setup and usage guide: [youtube https://www.youtube.com/watch?v=YKdGUj
 
 = Supported PDFs =
 
-* **Works with:** Standard, text-based PDFs (the kind you create or export from Word, Google Docs, etc.). File size default 50MB, configurable up to 500MB in settings.
-* **Does not work with:** Scanned PDFs or image-only PDFs (no extractable text)—use OCR elsewhere first. Password-protected PDFs cannot be indexed.
+* **Works with:** Standard, text-based PDFs (the kind you create or export from Word, Google Docs, etc.). File size default 50MB, configurable up to 500MB in **PDF Search → Settings**.
+* **Mixed PDFs:** If some pages have extractable text and others are image-only, indexing succeeds with a warning; search covers the text pages only.
+* **Does not work with:** Scanned or image-only PDFs with no extractable text—they are marked **Error** with guidance to use a text-based PDF (run OCR elsewhere first). Password-protected PDFs cannot be indexed.
 
 = Keep Private PDFs Out of Search =
 
-Need to hide or protect certain PDFs? Use **Exclude** so a PDF is never indexed and never appears in search—even when you run "Re-index All PDFs" or bulk index. Excluded PDFs stay in your Media Library; they just won’t be searchable. Use **Include** later to allow indexing again. You can exclude or include PDFs from the Media Library or from **Settings → PDF Search** (Manage PDFs).
+Need to hide or protect certain PDFs? Use **Exclude** so a PDF is never indexed and never appears in search—even when you run "Re-index All PDFs" or bulk index. Excluded PDFs stay in your Media Library; they just won’t be searchable. Use **Include** later to allow indexing again. You can exclude or include PDFs from the Media Library or from **PDF Search → Manage PDFs**.
 
 = How to Use =
 
 1. **Install and activate** the plugin.
-2. Go to **Settings → PDF Search**.
-3. Click **Re-index All PDFs** to index existing PDFs (new uploads are indexed automatically by default).
-4. Use your site’s search or add the shortcode `[webequipe_pdf_search_form]` on a page—PDFs will appear in results.
+2. Open **PDF Search** in the WordPress admin sidebar (Dashboard is the home screen).
+3. Click **Re-index All PDFs** on the Dashboard or **PDF Search → Index Activity** to index existing PDFs (new uploads are indexed automatically when **Enable PDF Indexing** is on).
+4. Use your site’s search or add the shortcode `[webequipe_pdf_search_form]` on a page—PDFs will appear in results when **Enable Search Integration** is enabled.
 
-Existing PDFs need to be indexed once; after that, new uploads can be indexed automatically (optional in settings). To hide specific PDFs from search, use **Exclude** on them (Media Library or Settings → PDF Search → Manage PDFs).
+Use **PDF Search → Manage PDFs** to scan the library, filter by status, and run bulk actions. Use **PDF Search → Index Activity** to review indexing runs, export a CSV log, or start another full re-index.
 
 = Settings at a Glance =
 
-All options are under **Settings → PDF Search**:
+All options are under **PDF Search → Settings**:
 
-* **General** – Turn indexing on/off, include PDFs in WordPress search, maximum file size (50MB default), excerpt length.
-* **Indexing options** – Batch size for re-indexing.
-* **Search display options** – Show or hide PDF icon, file size, page count, last updated date, and thumbnail preview in search results.
-* **Advanced** – Debug logging, memory/timeout for large PDFs, background processing, delete data on uninstall.
+* **General** – Enable PDF indexing on upload, include PDFs in WordPress search, maximum file size (50MB default), search result excerpt length.
+* **Indexing options** – Batch size (PDFs per re-index step), pages per batch (background page steps), page index threshold (when large PDFs switch to page-by-page indexing), max page content length (0 = unlimited; re-index after changing).
+* **Search display options** – Show or hide PDF icon, file size, page count, last updated date, author, thumbnail preview, and summary/snippet text in search results.
+* **Advanced** – Debug logging, memory limit, processing timeout, background processing, delete data on uninstall.
 
-Full details and shortcode options: **Settings → PDF Search Help**.
+Full details and shortcode options: **PDF Search → Help**.
 
 = What You Can Do =
 
-* **Full-text search** – Search inside PDF content, not just filenames.
-* **Control each PDF** – Index, unindex, or **exclude** from the Media Library or the PDF list on the settings page.
-* **Bulk actions** – Index, unindex, include, or exclude multiple PDFs at once.
-* **Search display** – Show PDF icon, file size, page count, and excerpts (configurable in settings).
-* **Shortcode** – Add a PDF search form with `[webequipe_pdf_search_form]` (see **Settings → PDF Search Help** for options).
-* **Background processing** – Large PDFs are processed in the background to avoid timeouts.
+* **Dashboard** – Indexed PDF count, pages indexed, coverage, search health, recent activity, quick links, and **Re-index All PDFs**.
+* **Full-text search** – Search inside PDF content by page; one result per PDF with the best-matching excerpt.
+* **Control each PDF** – Index, unindex, exclude, or retry from the Media Library, **Manage PDFs**, or the attachment screen.
+* **Bulk actions** – Index, unindex, include, or exclude multiple PDFs at once (Media Library or Manage PDFs).
+* **Index Activity** – Filterable log of every indexing run, stats, and CSV export.
+* **Search display** – Configure icons, meta, previews, and excerpts in settings.
+* **Shortcode** – Add a PDF-only search form with `[webequipe_pdf_search_form]` (see **PDF Search → Help**).
+* **Background processing** – Large PDFs above the page threshold are indexed page-by-page in the background to avoid timeouts.
 
 == Installation ==
 
@@ -70,49 +73,64 @@ Full details and shortcode options: **Settings → PDF Search Help**.
 
 = After Activation =
 
-1. Go to **Settings → PDF Search**.
-2. Click **Re-index All PDFs** to index existing PDFs.
-3. New uploads are indexed automatically by default. Use **Settings → PDF Search Help** for full documentation.
+1. Open **PDF Search → Settings** and review the options your site needs:
+   * **Enable PDF Indexing** – on if new uploads should index automatically (recommended).
+   * **Enable Search Integration** – on if PDFs should appear in your theme’s normal site search.
+   * **Maximum File Size** – raise only if you index PDFs larger than the default 50MB.
+   * **Indexing options** – adjust batch size or page-batch settings if you have very large PDFs or timeouts (defaults work for most sites).
+   * **Search display options** – choose what visitors see in PDF search results (icon, size, pages, author, preview, excerpt).
+   Click **Save Changes** when finished.
+2. Go to **PDF Search → Dashboard** and click **Re-index All PDFs** to index PDFs already in your Media Library.
+3. Wait for indexing to finish (large libraries run in batches; check **PDF Search → Index Activity** for progress and any errors).
+4. Test your site search or a page with `[webequipe_pdf_search_form]` to confirm PDFs appear.
+5. Optional: use **PDF Search → Manage PDFs** to scan the library, exclude private files, or index individual PDFs; use **Media → Library** for the same actions on each file.
+6. If you upgraded from 1.1.x or earlier, step 2 is required once so the per-page index replaces legacy data (an admin notice appears until you re-index).
+7. See **PDF Search → Help** for full documentation and troubleshooting.
 
 == Frequently Asked Questions ==
 
 = What kind of PDFs are supported? =
 
-Standard, text-based PDFs (e.g. exported from Word or Google Docs). Default max size 50MB (up to 500MB in settings). Scanned or image-only PDFs have no extractable text—use OCR first. Password-protected PDFs cannot be indexed.
+Standard, text-based PDFs (e.g. exported from Word or Google Docs). Default max size 50MB (up to 500MB in **PDF Search → Settings**). Scanned or image-only PDFs with no extractable text are marked **Error**—use OCR first, then upload a text-based PDF. Password-protected PDFs cannot be indexed. Mixed PDFs (some text pages, some image-only) index with a warning; search uses the text pages only.
 
 = Why don't my PDFs appear in search? =
 
-1. Ensure they are **indexed**: in **Media → Library**, check the "Search Indexed" column (green check = indexed).
-2. If not indexed, use the "Index" action on the PDF or bulk "Index PDFs".
-3. Ensure **Enable Search Integration** is on in **Settings → PDF Search** for normal site search. The shortcode works even when this is off.
+1. Ensure they are **indexed**: in **Media → Library**, check the "Search Indexed" column (green check = indexed; Error or Not Indexed need action).
+2. If not indexed, use **Index** on the PDF, bulk **Index PDFs**, or **Re-index All PDFs** from **PDF Search → Dashboard** or **Index Activity**.
+3. Ensure **Enable Search Integration** is on in **PDF Search → Settings** for normal site search. The shortcode works even when this is off.
+4. Confirm the PDF is not **Excluded**.
 
 = How do I hide or protect private PDFs from search? =
 
-Use **Exclude** on the PDF (Media Library or **Settings → PDF Search**). Excluded PDFs are never indexed and never appear in search, even after "Re-index All PDFs". Use **Include** to allow indexing again, then **Index** to index them.
+Use **Exclude** on the PDF (Media Library or **PDF Search → Manage PDFs**). Excluded PDFs are never indexed and never appear in search, even after **Re-index All PDFs**. Use **Include**, then **Index**, to allow indexing again.
 
 = What's the difference between Unindex, Exclude, and Include? =
 
-* **Unindex** – Removes the PDF from search for now. You can index it again anytime (e.g. "Index" or "Re-index All PDFs").
-* **Exclude** – Keeps the PDF out of indexing permanently until you clear it. "Re-index All PDFs" and bulk "Index PDFs" skip excluded PDFs. Use for private or sensitive files.
-* **Include** – Clears the exclude flag so the PDF can be indexed again. You still need to run "Index" or "Index PDFs" after including.
+* **Unindex** – Removes the PDF from search for now. You can index it again anytime (e.g. **Index** or **Re-index All PDFs**).
+* **Exclude** – Keeps the PDF out of indexing until you clear it. **Re-index All PDFs** and bulk **Index PDFs** skip excluded PDFs. Use for private or sensitive files.
+* **Include** – Clears the exclude flag so the PDF can be indexed again. You still need to run **Index** or **Index PDFs** after including.
 
 = How do I index or re-index many PDFs at once? =
 
 **Media Library:** Select the PDFs → Bulk Actions → "Index PDFs" (or "Unindex"/"Exclude"/"Include") → Apply.
 
-**Settings page:** Go to **Settings → PDF Search** → Manage PDFs → Scan PDFs → select PDFs → choose bulk action → Apply.
+**Manage PDFs:** Go to **PDF Search → Manage PDFs** → **Scan PDFs** → select PDFs → choose bulk action → **Apply**. You can also filter by status (Indexed, Not Indexed, Excluded, Errors).
 
 = Does it work with scanned PDFs? =
 
-No. The plugin extracts text from PDFs. Scanned PDFs are images; you need OCR elsewhere first, then use the resulting text-based PDF.
+Only after OCR or conversion to a text-based PDF. Pure image-only/scanned files have no extractable text and are marked **Error** with guidance in the admin UI.
 
 = What's the maximum PDF size? =
 
-Default is 50MB. You can raise it (up to 500MB) in **Settings → PDF Search → Maximum File Size**.
+Default is 50MB. You can raise it (up to 500MB) in **PDF Search → Settings → Maximum File Size**.
 
 = Will it slow down my site? =
 
-No. Indexing runs in the background and search uses the index. Large PDFs are processed asynchronously.
+No. Indexing runs in the background (including page-by-page steps for large PDFs) and search reads the index. Visitors are not waiting for PDF parsing during search.
+
+= I upgraded from 1.1.x or earlier. Do I need to re-index? =
+
+Yes. Run **Re-index All PDFs** once after upgrading to 1.2.x so each PDF is stored in the per-page tables and search uses the new index. Until then, a notice may appear on PDF Search admin screens if legacy index data remains.
 
 = Password-protected PDFs? =
 
@@ -125,17 +143,20 @@ Yes. Each site has its own index.
 == Troubleshooting ==
 
 = PDFs not appearing in search =
-Ensure PDFs are indexed (Media Library → "Search Indexed" column), "Enable Search Integration" is on in Settings → PDF Search, and the PDF is not excluded. See the FAQ for more.
+Ensure PDFs are indexed (Media Library → "Search Indexed" column), **Enable Search Integration** is on, and the PDF is not excluded. Check **PDF Search → Manage PDFs** for **Error** status and use **Index Activity** to see why a run failed.
 
 = Indexing fails or times out =
-Use Settings → PDF Search → Advanced: enable "Background Processing" for large PDFs. Ensure your server PHP memory_limit and max_execution_time are sufficient for very large files (see Help for details). Reduce "Batch Size" if re-indexing many PDFs at once.
+In **PDF Search → Settings**: enable **Background Processing**, review **Pages Per Batch** and **Page Index Threshold** for large files, and lower **Batch Size** if **Re-index All PDFs** stops early. Under **Advanced**, adjust **Processing Timeout** and ensure PHP `memory_limit` and `max_execution_time` are sufficient (see **Help**). Very large PDFs are processed in multiple page batches automatically when over the threshold.
+
+= Legacy index after upgrade =
+If you see a notice about migrating to per-page indexing, run **Re-index All PDFs** from the Dashboard or Index Activity page.
 
 = Other issues =
-See the FAQ above and **Settings → PDF Search Help** for full documentation.
+See the FAQ above and **PDF Search → Help** for full documentation.
 
 == Privacy ==
 
-The plugin stores extracted PDF text and metadata in a custom database table and a compressed backup in WordPress post meta for PDF attachments. If debug logging is enabled, it stores recent log entries in a WordPress option. It does not collect or send visitor data. If your PDFs contain personal or sensitive information, that content is in the index; mention this in your privacy policy if required.
+The plugin stores extracted PDF text and metadata in custom database tables (`webequipe_pdf_search_files`, `webequipe_pdf_search_pages`, and `webequipe_pdf_search_activity`, with a legacy `webequipe_pdf_search_index` table until you re-index). A compressed backup may also be stored in WordPress post meta for PDF attachments. If debug logging is enabled, recent log entries are stored in a WordPress option (not written directly to disk). The plugin does not collect or send visitor search data to external services. If your PDFs contain personal or sensitive information, that content is in the index—mention this in your privacy policy if required.
 
 == Third-Party Libraries ==
 
@@ -155,6 +176,10 @@ The plugin stores extracted PDF text and metadata in a custom database table and
 
 == Changelog ==
 
+= 1.2.1 =
+* Readme and user-facing docs aligned with 1.2.x admin UI (PDF Search menu, Dashboard, Index Activity, per-page indexing, and current settings).
+* Tested up to WordPress 7.0.
+
 = 1.2.0 =
 * Per-page indexing: file metadata and page content stored in separate tables; large PDFs indexed in background page batches.
 * Settings: Max Page Content Length (0 = unlimited per page), Pages Per Batch, Page Index Threshold.
@@ -163,6 +188,7 @@ The plugin stores extracted PDF text and metadata in a custom database table and
 * Index Activity admin page with stats, filterable activity log (one row per indexing run), CSV export, and Re-Index All PDFs.
 * Redesigned Dashboard with status banner, metrics, recent activity, shortcodes, and system health sidebar.
 * Dismissible Pro launch banner on PDF Search admin pages (early access CTA; not shown after dismiss).
+* Image-only PDFs marked Error; mixed PDFs indexed with admin warning.
 
 = 1.1.1 =
 * Admin safety fix: when new Dashboard/Manage view files are missing in partial installs, plugin now falls back to Settings page instead of showing PHP include warnings.
@@ -197,8 +223,11 @@ The plugin stores extracted PDF text and metadata in a custom database table and
 
 == Upgrade Notice ==
 
+= 1.2.1 =
+Documentation and readme updates for the 1.2.x admin experience. If you use 1.2.0 already, no code changes required; new installs and upgraders from 1.1.x should run **Re-index All PDFs** once.
+
 = 1.2.0 =
-Development release. Update when 1.2.0 is finalized.
+Major release: per-page indexing, Index Activity, redesigned Dashboard. Run **Re-index All PDFs** after upgrading from 1.1.x or earlier.
 
 = 1.1.1 =
 Fixes include warnings on partial/older installs by adding safe admin page fallback behavior.
@@ -213,7 +242,7 @@ Indexing and timeout reliability fixes. Recommended update.
 Theme compatibility, duplicate preview/meta fixes, Show Author option, Avada support.
 
 = 1.0.0 =
-First release. After activation, go to Settings → PDF Search and click "Re-index All PDFs" to index existing PDFs. Use Exclude on any PDF you want to keep out of search.
+First release. After activation, open **PDF Search** and click **Re-index All PDFs** to index existing PDFs. Use **Exclude** on any PDF you want to keep out of search.
 
 == Credits ==
 
