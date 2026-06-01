@@ -12,13 +12,17 @@
 	var currentOffset  = 0;
 	var totalProcessed = 0;
 	var totalFailed    = 0;
+	var reindexTotal   = 0;
+	var reindexSweep   = 0;
+	var reindexPendingOnly = false;
 
 	// PDF List Management.
 	var pdfListCurrentPage  = 1;
 	var pdfListLimit        = 50;
 	var pdfListTotal        = 0;
 	var pdfListSearch       = '';
-	var pdfListStatusFilter = 'all';
+	var pdfListStatusFilter  = 'all';
+	var manageListPollTimer  = null;
 
 	// Index Activity page state.
 	var activityCurrentPage  = 1;
@@ -36,10 +40,10 @@
 	 */
 	function init() {
 		// Re-index all button.
-		$( '#webequipe-pdf-reindex-all' ).on( 'click', handleReindexAll );
+		$( '#webequipe-pdf-reindex-all, #webequipe-pdf-manage-reindex-all' ).on( 'click', handleReindexAll );
 
 		// Clear index button.
-		$( '#webequipe-pdf-clear-index' ).on( 'click', handleClearIndex );
+		$( '#webequipe-pdf-clear-index, #webequipe-pdf-manage-clear-index' ).on( 'click', handleClearIndex );
 
 		// Re-index single PDF (use event delegation for dynamic elements).
 		$( document ).on( 'click', '.webequipe-pdf-reindex-single', handleReindexSingle );
@@ -56,12 +60,8 @@
 		// Copy shortcode button.
 		$( '.copy-shortcode' ).on( 'click', handleCopyShortcode );
 
-		// Scan PDFs button.
-		$( '#webequipe-pdf-scan' ).on( 'click', handleScanPDFs );
-
 		// PDF list actions.
-		$( '#refresh-pdf-list' ).on( 'click', handleRefreshPDFList );
-		$( '#clear-pdf-list' ).on( 'click', handleClearPDFList );
+		$( '#refresh-pdf-list, #webequipe-pdf-manage-refresh' ).on( 'click', handleRefreshPDFList );
 		$( '#select-all-pdfs, #select-all-pdfs-header' ).on( 'change', handleSelectAll );
 		$( '#apply-bulk-action' ).on( 'click', handleBulkAction );
 		$( '#webequipe-pdf-search-input' ).on( 'input', debounce( handleSearchPDFs, 500 ) );
@@ -73,6 +73,8 @@
 		$( document ).on( 'click', '.pdf-action-include', handlePDFListAction );
 		$( document ).on( 'click', '.pdf-action-exclude', handlePDFListAction );
 		$( document ).on( 'click', '.pdf-action-retry', handlePDFListAction );
+		$( document ).on( 'click', '.pdf-action-cancel', handleCancelIndexing );
+		$( document ).on( 'click', '.pdf-action-resume', handleResumeIndexing );
 
 		// Error detail buttons (Media Library column + PDF list).
 		$( document ).on( 'click', '.webequipe-pdf-error-details', handleErrorDetailsClick );
@@ -85,6 +87,72 @@
 
 		// Pro launch banner dismiss.
 		$( document ).on( 'click', '#webequipe-pro-banner-dismiss', handleProBannerDismiss );
+
+		initIndexingMethodCards();
+
+		initManagePage();
+	}
+
+	/**
+	 * Whether the Manage PDFs admin page is active.
+	 *
+	 * @return {boolean}
+	 */
+	function isManagePage() {
+		return $( '#webequipe-pdf-manage-page' ).length > 0;
+	}
+
+	/**
+	 * Initialize Manage PDFs page (auto-load library, metrics, Pro-style table).
+	 */
+	function initManagePage() {
+		if ( ! isManagePage() ) {
+			return;
+		}
+
+		$( '#webequipe-pdf-manage-last-scan' ).text( webequipePdfSearch.strings.lastScannedPending );
+
+		pdfListLimit = parseInt( $( '#webequipe-pdf-per-page' ).val(), 10 ) || 50;
+
+		$( '#webequipe-pdf-per-page' ).on(
+			'change',
+			function () {
+				pdfListLimit       = parseInt( $( this ).val(), 10 ) || 50;
+				pdfListCurrentPage = 1;
+				loadPDFList();
+			}
+		);
+
+		$( '#webequipe-pdf-manage-page' ).on(
+			'click',
+			'.pdf-page-link',
+			function ( e ) {
+				e.preventDefault();
+				pdfListCurrentPage = parseInt( $( this ).data( 'page' ), 10 ) || 1;
+				loadPDFList();
+			}
+		);
+
+		loadPDFList();
+	}
+
+	/**
+	 * Keep PDF indexing method radio cards in sync (one selected at a time).
+	 */
+	function initIndexingMethodCards() {
+		var $grid = $( '.webequipe-pdf-indexing-method-grid' );
+		if ( ! $grid.length ) {
+			return;
+		}
+
+		$grid.on( 'change', '.webequipe-pdf-indexing-method-input', function () {
+			$grid.find( '.webequipe-pdf-indexing-method-card' ).removeClass( 'webequipe-pdf-indexing-method-card--selected' );
+			$( this ).closest( '.webequipe-pdf-indexing-method-card' ).addClass( 'webequipe-pdf-indexing-method-card--selected' );
+		} );
+
+		$grid.find( '.webequipe-pdf-indexing-method-input:checked' ).each( function () {
+			$( this ).closest( '.webequipe-pdf-indexing-method-card' ).addClass( 'webequipe-pdf-indexing-method-card--selected' );
+		} );
 	}
 
 	/**
@@ -123,49 +191,134 @@
 		currentOffset  = 0;
 		totalProcessed = 0;
 		totalFailed    = 0;
+		reindexTotal   = 0;
+		reindexSweep       = 0;
+		reindexPendingOnly = false;
 
 		$( '#webequipe-pdf-progress' ).show();
-		getReindexButtons().prop( 'disabled', true );
+		$( '.progress-fill' ).css( 'width', '0%' );
+		$( '.progress-text' ).text( webequipePdfSearch.strings.startingReindex || 'Starting re-index…' );
+		showReindexProgressNotice();
+		setReindexingControls( true );
 
-		processBatch();
+		processBatch( false );
 	}
 
 	/**
 	 * Re-index buttons on dashboard and activity page.
 	 */
 	function getReindexButtons() {
-		return $( '#webequipe-pdf-reindex-all, #webequipe-pdf-activity-reindex-all' );
+		return $( '#webequipe-pdf-reindex-all, #webequipe-pdf-manage-reindex-all' );
+	}
+
+	/**
+	 * Show / hide the do-not-refresh notice under the re-index progress bar.
+	 */
+	function showReindexProgressNotice() {
+		var $progress = $( '#webequipe-pdf-progress' );
+		var $notice   = $progress.find( '.webequipe-pdf-progress-notice' );
+
+		if ( ! $notice.length ) {
+			$notice = $( '<p class="webequipe-pdf-progress-notice" role="status"></p>' );
+			$progress.append( $notice );
+		}
+
+		$notice.text( webequipePdfSearch.strings.reindexInProgressNotice ).show();
+	}
+
+	function hideReindexProgressNotice() {
+		$( '#webequipe-pdf-progress .webequipe-pdf-progress-notice' ).hide();
+	}
+
+	/**
+	 * Disable other indexing controls while bulk re-index runs.
+	 *
+	 * @param {boolean} disabled
+	 */
+	function setReindexingControls(disabled) {
+		getReindexButtons().prop( 'disabled', disabled );
+
+		if ( isManagePage() ) {
+			$( '#webequipe-pdf-manage-refresh, #webequipe-pdf-manage-clear-index, #apply-bulk-action, #bulk-action-select' ).prop( 'disabled', disabled );
+		}
+
+		if ( $( '#webequipe-pdf-dashboard' ).length ) {
+			$( '#webequipe-pdf-clear-index' ).prop( 'disabled', disabled );
+		}
+
+		if ( $( '#webequipe-pdf-activity-page' ).length ) {
+			$( '#webequipe-pdf-activity-refresh, #webequipe-pdf-activity-export' ).prop( 'disabled', disabled );
+		}
+
+		if ( disabled ) {
+			window.onbeforeunload = function () {
+				return webequipePdfSearch.strings.reindexInProgressNotice;
+			};
+		} else {
+			window.onbeforeunload = null;
+		}
 	}
 
 	/**
 	 * Process a batch of PDFs
 	 */
-	function processBatch() {
+	function processBatch(pendingOnly) {
+		reindexPendingOnly = !! pendingOnly;
+
 		$.ajax(
 			{
 				url: webequipePdfSearch.ajaxUrl,
 				type: 'POST',
+				timeout: 0,
 				data: {
 					action: 'webequipe_pdf_reindex_ajax',
 					nonce: webequipePdfSearch.nonce,
-					offset: currentOffset
+					offset: currentOffset,
+					pending_only: pendingOnly ? 1 : 0
 				},
 				success: function (response) {
 					if (response.success) {
-						var data        = response.data;
+						var data       = response.data;
+						var batchCount = parseInt( data.batch_count, 10 ) || 0;
+
+						if ( data.total_pdfs ) {
+							reindexTotal = parseInt( data.total_pdfs, 10 ) || reindexTotal;
+						}
+
 						totalProcessed += data.success;
 						totalFailed    += data.failed;
 
-						// Update progress.
-						var progress = ((currentOffset + data.success + data.failed) / 100) * 100; // Estimate.
+						var progress = 0;
+						if ( reindexTotal > 0 ) {
+							progress = ( ( currentOffset + Math.max( batchCount, 1 ) ) / reindexTotal ) * 100;
+						}
 						updateProgress( progress, totalProcessed, totalFailed );
 
-						// Check if there are more to process.
-						if (data.success + data.failed > 0) {
-							currentOffset += data.success + data.failed;
-							setTimeout( processBatch, 500 ); // Small delay between batches.
+						var hasMore          = !! data.has_more;
+						var remainingPending = parseInt( data.remaining_not_indexed, 10 ) || 0;
+
+						nudgeBackgroundIndexingDuringReindex();
+
+						if ( hasMore ) {
+							currentOffset += Math.max( batchCount, 1 );
+							setTimeout(
+								function () {
+									processBatch( reindexPendingOnly );
+								},
+								300
+							);
+						} else if ( remainingPending > 0 && reindexSweep < 8 ) {
+							reindexSweep += 1;
+							currentOffset = 0;
+							setTimeout(
+								function () {
+									processBatch( true );
+								},
+								500
+							);
 						} else {
-							completeReindexing();
+							updateProgress( 100, totalProcessed, totalFailed );
+							finishReindexWithResume( remainingPending );
 						}
 					} else {
 						showError( response.data.message || webequipePdfSearch.strings.error );
@@ -173,8 +326,41 @@
 					}
 				},
 				error: function () {
+					// Server timed out (often a huge PDF) — skip ahead so later files are not left "Not indexed".
+					currentOffset += 1;
+					if ( reindexTotal > 0 && currentOffset < reindexTotal ) {
+						updateProgress(
+							( currentOffset / reindexTotal ) * 100,
+							totalProcessed,
+							totalFailed
+						);
+						setTimeout(
+							function () {
+								processBatch( reindexPendingOnly );
+							},
+							1500
+						);
+						return;
+					}
 					showError( webequipePdfSearch.strings.error );
 					completeReindexing();
+				}
+			}
+		);
+	}
+
+	/**
+	 * Process stalled/scheduled page batches while bulk re-index runs.
+	 */
+	function nudgeBackgroundIndexingDuringReindex() {
+		$.ajax(
+			{
+				url: webequipePdfSearch.ajaxUrl,
+				type: 'POST',
+				data: {
+					action: 'webequipe_pdf_resume_indexing',
+					nonce: webequipePdfSearch.nonce,
+					limit: 3
 				}
 			}
 		);
@@ -197,11 +383,49 @@
 	}
 
 	/**
+	 * Resume stalled page batches, then complete re-index UI.
+	 *
+	 * @param {number} remainingPending PDFs still not fully indexed.
+	 */
+	function finishReindexWithResume(remainingPending) {
+		var rounds = 0;
+		var maxRounds = remainingPending > 0 ? 10 : 3;
+
+		function runResumeRound() {
+			$.ajax(
+				{
+					url: webequipePdfSearch.ajaxUrl,
+					type: 'POST',
+					data: {
+						action: 'webequipe_pdf_resume_indexing',
+						nonce: webequipePdfSearch.nonce,
+						limit: 5
+					},
+					complete: function () {
+						rounds += 1;
+						if ( rounds < maxRounds ) {
+							setTimeout( runResumeRound, 2000 );
+						} else {
+							if ( isManagePage() ) {
+								loadPDFList( true );
+							}
+							completeReindexing();
+						}
+					}
+				}
+			);
+		}
+
+		runResumeRound();
+	}
+
+	/**
 	 * Complete re-indexing
 	 */
 	function completeReindexing() {
 		reindexing = false;
-		getReindexButtons().prop( 'disabled', false );
+		hideReindexProgressNotice();
+		setReindexingControls( false );
 		$( '.progress-text' ).text(
 			formatString(
 				webequipePdfSearch.strings.completedTemplate,
@@ -214,6 +438,17 @@
 			setTimeout(
 				function () {
 					loadActivityList();
+				},
+				2000
+			);
+			return;
+		}
+
+		if ( isManagePage() ) {
+			setTimeout(
+				function () {
+					$( '#webequipe-pdf-progress' ).hide();
+					loadPDFList();
 				},
 				2000
 			);
@@ -248,6 +483,11 @@
 				success: function (response) {
 					if (response.success) {
 						alert( response.data.message );
+						if ( isManagePage() ) {
+							$( '#webequipe-pdf-progress' ).hide();
+							loadPDFList();
+							return;
+						}
 						location.reload();
 					} else {
 						alert( response.data.message || webequipePdfSearch.strings.error );
@@ -483,10 +723,80 @@
 			return;
 		}
 
+		if ( isImageOnlyError( message ) ) {
+			showProUpsellErrorDialog(
+				message,
+				webequipePdfSearch.strings.suggestImageOnlyFreeTip,
+				webequipePdfSearch.strings.suggestImageOnlyPro
+			);
+			return;
+		}
+
+		if ( isSecuredPdfError( message ) ) {
+			showProUpsellErrorDialog(
+				message,
+				webequipePdfSearch.strings.suggestSecuredPdf,
+				webequipePdfSearch.strings.suggestSecuredPdfPro
+			);
+			return;
+		}
+
 		var suggestion = buildErrorSuggestion( message );
 
 		// Prefer a lightweight modal-style overlay within the admin screen.
 		showErrorDialog( message, suggestion );
+	}
+
+	/**
+	 * Error dialog with free tip + PDF Search Pro upsell block.
+	 *
+	 * @param {string} message Primary error text.
+	 * @param {string} freeTip Secondary free-plugin guidance.
+	 * @param {string} proLead Pro upsell paragraph.
+	 */
+	function showProUpsellErrorDialog(message, freeTip, proLead) {
+		showErrorDialog( message, freeTip, null, {
+			proUpsell: true,
+			proLead: proLead
+		} );
+	}
+
+	/**
+	 * Whether the error text indicates image-only / no extractable text (OCR upsell case).
+	 *
+	 * @param {string} message Error message.
+	 * @return {boolean}
+	 */
+	function isImageOnlyError( message ) {
+		var lower = String( message ).toLowerCase();
+
+		return (
+			lower.indexOf( 'could not be indexed' ) !== -1 ||
+			lower.indexOf( 'does not contain extractable text' ) !== -1 ||
+			lower.indexOf( 'text-based pdf' ) !== -1 ||
+			lower.indexOf( 'image-based' ) !== -1 ||
+			lower.indexOf( 'no searchable text' ) !== -1 ||
+			lower.indexOf( 'cannot be parsed for search' ) !== -1
+		);
+	}
+
+	/**
+	 * Whether the error text indicates a secured / password-protected PDF.
+	 *
+	 * @param {string} message Error message.
+	 * @return {boolean}
+	 */
+	function isSecuredPdfError( message ) {
+		var lower = String( message ).toLowerCase();
+
+		return (
+			lower.indexOf( 'secured pdf' ) !== -1 ||
+			lower.indexOf( 'password-protected' ) !== -1 ||
+			lower.indexOf( 'password protected' ) !== -1 ||
+			lower.indexOf( 'encrypted pdf' ) !== -1 ||
+			lower.indexOf( 'pdf is encrypted' ) !== -1 ||
+			lower.indexOf( 'security restrictions' ) !== -1
+		);
 	}
 
 	/**
@@ -500,8 +810,8 @@
 			return webequipePdfSearch.strings.suggestMaxFileSize;
 		}
 
-		// Secured / encrypted PDF.
-		if (lower.indexOf( 'secured pdf' ) !== -1 || lower.indexOf( 'encrypted' ) !== -1) {
+		// Secured / encrypted PDF (Pro upsell dialog handled in handleErrorDetailsClick).
+		if ( isSecuredPdfError( message ) ) {
 			return webequipePdfSearch.strings.suggestSecuredPdf;
 		}
 
@@ -525,14 +835,9 @@
 			return webequipePdfSearch.strings.suggestParsing;
 		}
 
-		// Image-based / no extractable text.
-		if (
-			lower.indexOf( 'could not be indexed' ) !== -1 ||
-			lower.indexOf( 'text-based pdf' ) !== -1 ||
-			lower.indexOf( 'image-based' ) !== -1 ||
-			lower.indexOf( 'no searchable text' ) !== -1
-		) {
-			return webequipePdfSearch.strings.suggestImageOnly;
+		// Image-only errors use Pro upsell dialog (handled in handleErrorDetailsClick).
+		if ( isImageOnlyError( message ) ) {
+			return '';
 		}
 
 		// Fallback generic suggestion.
@@ -552,14 +857,25 @@
 			return;
 		}
 
-		showErrorDialog( message, webequipePdfSearch.strings.suggestPartialIndex, webequipePdfSearch.strings.warningDetailTitle );
+		showErrorDialog( message, '', webequipePdfSearch.strings.warningDetailTitle, {
+			proUpsell: true,
+			proLead: webequipePdfSearch.strings.suggestPartialIndexPro
+		} );
 	}
 
 	/**
 	 * Render / show a simple dialog for error + suggestion
+	 *
+	 * @param {string} message   Primary message (technical).
+	 * @param {string} suggestion Optional secondary tip (plain text).
+	 * @param {string} title     Dialog title.
+	 * @param {Object} options   Optional: { proUpsell: boolean, proLead: string }.
 	 */
-	function showErrorDialog(message, suggestion, title) {
+	function showErrorDialog(message, suggestion, title, options) {
+		options     = options || {};
 		var dialogTitle = title || webequipePdfSearch.strings.errorDetailTitle;
+		var upgradeUrl  = webequipePdfSearch.upgradeUrl || '';
+		var ctaLabel    = webequipePdfSearch.strings.upgradeToProCta || 'Upgrade to Pro →';
 
 		// If a dialog already exists, reuse it.
 		if ( ! $errorDialog) {
@@ -570,6 +886,10 @@
 						'<div class="webequipe-pdf-error-dialog-body">' +
 							'<p class="webequipe-pdf-error-raw"></p>' +
 							'<p class="webequipe-pdf-error-suggestion"></p>' +
+							'<div class="webequipe-pdf-error-dialog-pro">' +
+								'<p class="webequipe-pdf-error-pro-lead"></p>' +
+								'<a class="webequipe-pdf-error-dialog-pro-link"></a>' +
+							'</div>' +
 						'</div>' +
 						'<div class="webequipe-pdf-error-dialog-footer">' +
 							'<button type="button" class="button button-primary webequipe-pdf-error-dialog-close">' + escapeHtml( webequipePdfSearch.strings.close ) + '</button>' +
@@ -599,9 +919,29 @@
 			);
 		}
 
+		var $suggestion = $errorDialog.find( '.webequipe-pdf-error-suggestion' );
+		var $proBlock   = $errorDialog.find( '.webequipe-pdf-error-dialog-pro' );
+		var $proLead    = $errorDialog.find( '.webequipe-pdf-error-pro-lead' );
+		var $proLink    = $errorDialog.find( '.webequipe-pdf-error-dialog-pro-link' );
+
 		$errorDialog.find( '.webequipe-pdf-error-dialog-title' ).text( dialogTitle );
 		$errorDialog.find( '.webequipe-pdf-error-raw' ).text( message );
-		$errorDialog.find( '.webequipe-pdf-error-suggestion' ).text( suggestion );
+
+		if ( options.proUpsell && options.proLead ) {
+			$suggestion.text( suggestion || '' );
+			if ( suggestion ) {
+				$suggestion.addClass( 'webequipe-pdf-error-suggestion--secondary' ).show();
+			} else {
+				$suggestion.removeClass( 'webequipe-pdf-error-suggestion--secondary' ).hide();
+			}
+			$proLead.text( options.proLead );
+			$proLink.attr( 'href', upgradeUrl ).text( ctaLabel );
+			$proBlock.show();
+		} else {
+			$suggestion.removeClass( 'webequipe-pdf-error-suggestion--secondary' ).text( suggestion || '' ).show();
+			$proBlock.hide();
+		}
+
 		$errorDialog.addClass( 'is-visible' );
 	}
 
@@ -646,41 +986,23 @@
 	}
 
 	/**
-	 * Handle scan PDFs
-	 */
-	function handleScanPDFs() {
-		var $button    = $( '#webequipe-pdf-scan' );
-		var $container = $( '#webequipe-pdf-list-container' );
-		var $loading   = $( '.webequipe-pdf-list-loading' );
-		var $table     = $( '#webequipe-pdf-list-table' );
-
-		$button.prop( 'disabled', true );
-		$container.show();
-		$loading.show();
-		$table.hide();
-		$( '#webequipe-pdf-list-footer' ).hide();
-
-		pdfListCurrentPage  = 1;
-		pdfListSearch       = '';
-		pdfListStatusFilter = 'all';
-		$( '#webequipe-pdf-search-input' ).val( '' );
-		$( '#webequipe-pdf-status-filter' ).val( 'all' );
-
-		loadPDFList();
-	}
-
-	/**
 	 * Load PDF list
 	 */
-	function loadPDFList() {
+	function loadPDFList(silent) {
 		var $loading = $( '.webequipe-pdf-list-loading' );
 		var $table   = $( '#webequipe-pdf-list-table' );
-		var $tbody   = $( '#pdf-list-tbody' );
 		var $footer  = $( '#webequipe-pdf-list-footer' );
 
-		$loading.show();
-		$table.hide();
-		$footer.hide();
+		if ( ! silent ) {
+			$loading.show();
+			$table.hide();
+			$footer.hide();
+		}
+
+		if ( isManagePage() && ! silent ) {
+			getReindexButtons().prop( 'disabled', true );
+			$( '#webequipe-pdf-manage-refresh, #refresh-pdf-list' ).prop( 'disabled', true );
+		}
 
 		var offset = (pdfListCurrentPage - 1) * pdfListLimit;
 
@@ -699,17 +1021,24 @@
 				success: function (response) {
 					if (response.success) {
 						renderPDFList( response.data );
-						$( '#webequipe-pdf-scan' ).prop( 'disabled', false );
-					} else {
+					} else if ( ! silent ) {
 						alert( response.data.message || webequipePdfSearch.strings.error );
-						$( '#webequipe-pdf-scan' ).prop( 'disabled', false );
 						$loading.hide();
+					}
+					if ( isManagePage() && ! silent ) {
+						getReindexButtons().prop( 'disabled', false );
+						$( '#webequipe-pdf-manage-refresh, #refresh-pdf-list' ).prop( 'disabled', false );
 					}
 				},
 				error: function () {
-					alert( webequipePdfSearch.strings.error );
-					$( '#webequipe-pdf-scan' ).prop( 'disabled', false );
-					$loading.hide();
+					if ( ! silent ) {
+						alert( webequipePdfSearch.strings.error );
+						$loading.hide();
+					}
+					if ( isManagePage() && ! silent ) {
+						getReindexButtons().prop( 'disabled', false );
+						$( '#webequipe-pdf-manage-refresh, #refresh-pdf-list' ).prop( 'disabled', false );
+					}
 				}
 			}
 		);
@@ -727,8 +1056,10 @@
 		$tbody.empty();
 		pdfListTotal = data.total;
 
+		var tableColspan = isManagePage() ? 7 : 6;
+
 		if (data.pdfs.length === 0) {
-			$tbody.html( '<tr><td colspan="6" class="no-pdfs-message">' + webequipePdfSearch.strings.noPDFs + '</td></tr>' );
+			$tbody.html( '<tr><td colspan="' + tableColspan + '" class="no-pdfs-message">' + webequipePdfSearch.strings.noPDFs + '</td></tr>' );
 		} else {
 			$.each(
 				data.pdfs,
@@ -766,9 +1097,42 @@
 							actionButtons = '<button class="button button-small pdf-action-retry" data-pdf-id="' + pdf.id + '" data-action="index">' + webequipePdfSearch.strings.retry + '</button> ' +
 							'<button class="button button-small pdf-action-exclude" data-pdf-id="' + pdf.id + '" data-action="exclude">' + webequipePdfSearch.strings.excludeAction + '</button>';
 							break;
+						case 'processing':
+							statusIcon    = '<span class="dashicons dashicons-update"></span>';
+							statusText    = webequipePdfSearch.strings.processing;
+							statusClass   = 'status-processing';
+							actionButtons = '<button type="button" class="button button-small pdf-action-cancel" data-pdf-id="' + pdf.id + '">' + webequipePdfSearch.strings.cancelIndexing + '</button>';
+							break;
+						case 'scheduled':
+							statusIcon    = '<span class="dashicons dashicons-update"></span>';
+							statusText    = webequipePdfSearch.strings.statusScheduled;
+							statusClass   = 'status-scheduled';
+							actionButtons = '<button type="button" class="button button-small pdf-action-cancel" data-pdf-id="' + pdf.id + '">' + webequipePdfSearch.strings.cancelIndexing + '</button>';
+							break;
+						case 'stalled':
+							statusIcon    = '<span class="dashicons dashicons-warning"></span>';
+							statusText    = webequipePdfSearch.strings.statusStalled;
+							statusClass   = 'status-stalled';
+							actionButtons = '<button type="button" class="button button-small button-primary pdf-action-resume" data-pdf-id="' + pdf.id + '">' + webequipePdfSearch.strings.resumeIndexing + '</button> ' +
+							'<button type="button" class="button button-small pdf-action-cancel" data-pdf-id="' + pdf.id + '">' + webequipePdfSearch.strings.cancelIndexing + '</button>';
+							break;
 					}
 
-					var indexedDate  = pdf.indexed_date ? new Date( pdf.indexed_date ).toLocaleDateString() : webequipePdfSearch.strings.emptyValue;
+					var isInFlight    = pdf.status === 'processing' || pdf.status === 'scheduled' || pdf.status === 'stalled';
+					var statusHint    = '';
+					if ( pdf.status === 'scheduled' ) {
+						statusHint = '<div class="webequipe-pdf-manage-status-hint">' + escapeHtml( webequipePdfSearch.strings.statusScheduledHint ) + '</div>';
+					} else if ( pdf.status === 'stalled' ) {
+						statusHint = '<div class="webequipe-pdf-manage-status-hint">' + escapeHtml( webequipePdfSearch.strings.statusStalledHint ) + '</div>';
+					}
+					var progressLine  = '';
+					if ( isInFlight && pdf.page_count > 0 ) {
+						progressLine = '<div class="webequipe-pdf-manage-status-progress">' + escapeHtml(
+							formatString( webequipePdfSearch.strings.pagesProgress, pdf.pages_indexed || 0, pdf.page_count )
+						) + '</div>';
+					}
+					var checkboxAttrs = isInFlight ? ' disabled aria-disabled="true"' : '';
+
 					var statusTooltip = pdf.error_message ? pdf.error_message : ( pdf.index_warning || '' );
 					var errorTooltip  = statusTooltip ? ' title="' + escapeAttr( statusTooltip ) + '"' : '';
 					var errorButton   = '';
@@ -788,14 +1152,36 @@
 						'</button>';
 					}
 
-					var row = '<tr data-pdf-id="' + escapeAttr( pdf.id ) + '" data-status="' + escapeAttr( pdf.status ) + '">' +
-					'<th class="check-column"><input type="checkbox" class="pdf-checkbox" value="' + escapeAttr( pdf.id ) + '"></th>' +
-					'<td><strong><a href="' + escapeAttr( pdf.edit_link ) + '">' + escapeHtml( pdf.title ) + '</a></strong><div class="row-actions"><span class="filename">' + escapeHtml( pdf.filename ) + '</span></div></td>' +
-					'<td>' + escapeHtml( pdf.file_size_formatted ) + '</td>' +
-					'<td><span class="status-badge ' + statusClass + '"' + errorTooltip + '>' + statusIcon + ' ' + statusText + '</span>' + errorButton + '</td>' +
-					'<td>' + indexedDate + '</td>' +
-					'<td><div class="pdf-row-actions">' + actionButtons + '<span class="spinner"></span></div></td>' +
-					'</tr>';
+					var row = '';
+
+					if ( isManagePage() ) {
+						var pagesDisplay = pdf.page_count > 0 ? pdf.page_count : webequipePdfSearch.strings.emptyValue;
+						var indexedDateLine = '';
+						if ( pdf.indexed_date ) {
+							indexedDateLine = '<div class="webequipe-pdf-manage-status-date">' + escapeHtml( new Date( pdf.indexed_date ).toLocaleDateString() ) + '</div>';
+						}
+						row = '<tr data-pdf-id="' + escapeAttr( pdf.id ) + '" data-status="' + escapeAttr( pdf.status ) + '">' +
+						'<th class="check-column"><input type="checkbox" class="pdf-checkbox" value="' + escapeAttr( pdf.id ) + '"' + checkboxAttrs + '></th>' +
+						'<td class="col-document"><strong><a href="' + escapeAttr( pdf.edit_link ) + '">' + escapeHtml( pdf.title ) + '</a></strong>' +
+						'<div class="row-actions"><span class="filename">' + escapeHtml( pdf.filename ) + '</span>' +
+						'<span class="webequipe-pdf-manage-file-meta">' + escapeHtml( pdf.file_size_formatted ) + '</span></div></td>' +
+						'<td class="col-pages">' + escapeHtml( String( pagesDisplay ) ) + '</td>' +
+						'<td class="col-visibility"><span class="webequipe-pdf-manage-type-badge">' + escapeHtml( webequipePdfSearch.strings.visibilityPublic ) + '</span></td>' +
+						'<td class="col-extraction"><span class="webequipe-pdf-manage-type-badge">' + escapeHtml( webequipePdfSearch.strings.extractionNative ) + '</span></td>' +
+						'<td class="col-status"><span class="status-badge ' + statusClass + '"' + errorTooltip + '>' + statusIcon + ' ' + statusText + '</span>' + errorButton + progressLine + statusHint + indexedDateLine + '</td>' +
+						'<td class="col-actions"><div class="pdf-row-actions">' + actionButtons + '<span class="spinner"></span></div></td>' +
+						'</tr>';
+					} else {
+						var indexedDate = pdf.indexed_date ? new Date( pdf.indexed_date ).toLocaleDateString() : webequipePdfSearch.strings.emptyValue;
+						row = '<tr data-pdf-id="' + escapeAttr( pdf.id ) + '" data-status="' + escapeAttr( pdf.status ) + '">' +
+						'<th class="check-column"><input type="checkbox" class="pdf-checkbox" value="' + escapeAttr( pdf.id ) + '"' + checkboxAttrs + '></th>' +
+						'<td><strong><a href="' + escapeAttr( pdf.edit_link ) + '">' + escapeHtml( pdf.title ) + '</a></strong><div class="row-actions"><span class="filename">' + escapeHtml( pdf.filename ) + '</span></div></td>' +
+						'<td>' + escapeHtml( pdf.file_size_formatted ) + '</td>' +
+						'<td><span class="status-badge ' + statusClass + '"' + errorTooltip + '>' + statusIcon + ' ' + statusText + '</span>' + errorButton + '</td>' +
+						'<td>' + indexedDate + '</td>' +
+						'<td><div class="pdf-row-actions">' + actionButtons + '<span class="spinner"></span></div></td>' +
+						'</tr>';
+					}
 
 					$tbody.append( row );
 				}
@@ -805,17 +1191,74 @@
 		// Update stats.
 		$( '#pdf-count-current' ).text( data.pdfs.length );
 		$( '#pdf-count-total' ).text( data.total );
-		$( '#stat-indexed-count' ).text( data.stats.indexed );
-		$( '#stat-not-indexed-count' ).text( data.stats.not_indexed );
-		$( '#stat-excluded-count' ).text( data.stats.excluded );
-		$( '#stat-errors-count' ).text( data.stats.errors );
+
+		if ( isManagePage() && data.stats ) {
+			$( '#manage-stat-total' ).text( data.stats.total || 0 );
+			$( '#manage-stat-indexed' ).text( data.stats.indexed || 0 );
+			$( '#manage-stat-not-indexed' ).text( data.stats.not_indexed || 0 );
+			$( '#manage-stat-excluded' ).text( data.stats.excluded || 0 );
+			$( '#manage-stat-failed' ).text( data.stats.errors || 0 );
+			updateManageLastScan( data.scanned_at, data.scanned_at_display );
+		}
 
 		// Render pagination.
 		renderPagination( data.total, pdfListLimit, pdfListCurrentPage );
 
 		$loading.hide();
-		$table.show();
-		$footer.show();
+		if ( isManagePage() ) {
+			$table.css( 'display', 'table' );
+			$footer.css( 'display', 'flex' );
+		} else {
+			$table.show();
+			$footer.show();
+		}
+
+		maybePollManagePdfList();
+	}
+
+	/**
+	 * Auto-refresh Manage PDFs while any row is indexing.
+	 */
+	function maybePollManagePdfList() {
+		if ( ! isManagePage() ) {
+			return;
+		}
+
+		if ( manageListPollTimer ) {
+			clearInterval( manageListPollTimer );
+			manageListPollTimer = null;
+		}
+
+		if (
+			$( '#pdf-list-tbody tr[data-status="processing"], #pdf-list-tbody tr[data-status="scheduled"], #pdf-list-tbody tr[data-status="stalled"]' ).length
+		) {
+			manageListPollTimer = setInterval(
+				function () {
+					resumeStalledIndexingThenRefresh();
+				},
+				5000
+			);
+		}
+	}
+
+	/**
+	 * Nudge stalled jobs forward, then refresh the list (Manage PDFs poll).
+	 */
+	function resumeStalledIndexingThenRefresh() {
+		$.ajax(
+			{
+				url: webequipePdfSearch.ajaxUrl,
+				type: 'POST',
+				data: {
+					action: 'webequipe_pdf_resume_indexing',
+					nonce: webequipePdfSearch.nonce,
+					limit: 2
+				},
+				complete: function () {
+					loadPDFList( true );
+				}
+			}
+		);
 	}
 
 	/**
@@ -834,7 +1277,7 @@
 
 		// Previous button.
 		if (currentPage > 1) {
-			pagination += '<a class="button pdf-page-link" data-page="' + (currentPage - 1) + '">&laquo;</a>';
+			pagination += '<a href="#" class="button pdf-page-link" data-page="' + (currentPage - 1) + '">&laquo;</a>';
 		} else {
 			pagination += '<span class="button disabled">&laquo;</span>';
 		}
@@ -844,7 +1287,7 @@
 		var endPage   = Math.min( totalPages, currentPage + 2 );
 
 		if (startPage > 1) {
-			pagination += '<a class="button pdf-page-link" data-page="1">1</a>';
+			pagination += '<a href="#" class="button pdf-page-link" data-page="1">1</a>';
 			if (startPage > 2) {
 				pagination += '<span class="dots">...</span>';
 			}
@@ -854,7 +1297,7 @@
 			if (i === currentPage) {
 				pagination += '<span class="button disabled current">' + i + '</span>';
 			} else {
-				pagination += '<a class="button pdf-page-link" data-page="' + i + '">' + i + '</a>';
+				pagination += '<a href="#" class="button pdf-page-link" data-page="' + i + '">' + i + '</a>';
 			}
 		}
 
@@ -862,12 +1305,12 @@
 			if (endPage < totalPages - 1) {
 				pagination += '<span class="dots">...</span>';
 			}
-			pagination += '<a class="button pdf-page-link" data-page="' + totalPages + '">' + totalPages + '</a>';
+			pagination += '<a href="#" class="button pdf-page-link" data-page="' + totalPages + '">' + totalPages + '</a>';
 		}
 
 		// Next button.
 		if (currentPage < totalPages) {
-			pagination += '<a class="button pdf-page-link" data-page="' + (currentPage + 1) + '">&raquo;</a>';
+			pagination += '<a href="#" class="button pdf-page-link" data-page="' + (currentPage + 1) + '">&raquo;</a>';
 		} else {
 			pagination += '<span class="button disabled">&raquo;</span>';
 		}
@@ -879,15 +1322,6 @@
 		pagination += '</div>';
 
 		$pagination.html( pagination );
-
-		// Bind page links.
-		$( '.pdf-page-link' ).on(
-			'click',
-			function () {
-				pdfListCurrentPage = parseInt( $( this ).data( 'page' ) );
-				loadPDFList();
-			}
-		);
 	}
 
 	/**
@@ -898,16 +1332,27 @@
 	}
 
 	/**
-	 * Handle clear PDF list
+	 * Update Manage PDFs "last scanned" label.
+	 *
+	 * @param {string} mysqlDate        MySQL datetime from server.
+	 * @param {string} formattedDisplay Pre-formatted date/time from server.
 	 */
-	function handleClearPDFList() {
-		$( '#webequipe-pdf-list-container' ).hide();
-		$( '#pdf-list-tbody' ).empty();
-		pdfListCurrentPage  = 1;
-		pdfListSearch       = '';
-		pdfListStatusFilter = 'all';
-		$( '#webequipe-pdf-search-input' ).val( '' );
-		$( '#webequipe-pdf-status-filter' ).val( 'all' );
+	function updateManageLastScan( mysqlDate, formattedDisplay ) {
+		var $label = $( '#webequipe-pdf-manage-last-scan' );
+		if ( ! $label.length ) {
+			return;
+		}
+		if ( ! mysqlDate ) {
+			$label.text( '' );
+			return;
+		}
+		var display = formattedDisplay || '';
+		if ( ! display ) {
+			var parsed = new Date( mysqlDate.replace( ' ', 'T' ) );
+			display    = isNaN( parsed.getTime() ) ? mysqlDate : parsed.toLocaleString();
+		}
+		var template = webequipePdfSearch.strings.lastScanned || 'Last scanned: %s';
+		$label.text( template.replace( '%s', display ) );
 	}
 
 	/**
@@ -986,6 +1431,77 @@
 				error: function () {
 					alert( webequipePdfSearch.strings.error );
 					$( '#apply-bulk-action' ).prop( 'disabled', false );
+				}
+			}
+		);
+	}
+
+	/**
+	 * Cancel an in-flight indexing job from the PDF list.
+	 */
+	function handleResumeIndexing() {
+		var $button  = $( this );
+		var pdfId    = $button.data( 'pdf-id' );
+		var $spinner = $button.siblings( '.spinner' );
+
+		$button.prop( 'disabled', true );
+		$spinner.addClass( 'is-active' );
+
+		$.ajax(
+			{
+				url: webequipePdfSearch.ajaxUrl,
+				type: 'POST',
+				data: {
+					action: 'webequipe_pdf_resume_indexing',
+					nonce: webequipePdfSearch.nonce,
+					post_id: pdfId
+				},
+				success: function (response) {
+					loadPDFList();
+				},
+				error: function () {
+					alert( webequipePdfSearch.strings.error );
+					$button.prop( 'disabled', false );
+					$spinner.removeClass( 'is-active' );
+				}
+			}
+		);
+	}
+
+	function handleCancelIndexing() {
+		if ( ! window.confirm( webequipePdfSearch.strings.confirmCancelIndexing ) ) {
+			return;
+		}
+
+		var $button  = $( this );
+		var pdfId    = $button.data( 'pdf-id' );
+		var $spinner = $button.siblings( '.spinner' );
+
+		$button.prop( 'disabled', true );
+		$spinner.addClass( 'is-active' );
+
+		$.ajax(
+			{
+				url: webequipePdfSearch.ajaxUrl,
+				type: 'POST',
+				data: {
+					action: 'webequipe_pdf_cancel_indexing',
+					nonce: webequipePdfSearch.nonce,
+					post_id: pdfId
+				},
+				success: function (response) {
+					if (response.success) {
+						loadPDFList();
+					} else {
+						alert( response.data.message || webequipePdfSearch.strings.error );
+						$button.prop( 'disabled', false );
+						$spinner.removeClass( 'is-active' );
+					}
+				},
+				error: function () {
+					alert( webequipePdfSearch.strings.error );
+					$button.prop( 'disabled', false );
+					$spinner.removeClass( 'is-active' );
 				}
 			}
 		);
@@ -1094,7 +1610,9 @@
 	 * Initialize Index Activity page
 	 */
 	function initActivityPage() {
-		$( '#webequipe-pdf-activity-reindex-all' ).on( 'click', handleReindexAll );
+		$( '#webequipe-pdf-activity-refresh' ).on( 'click', function () {
+			loadActivityList();
+		} );
 		$( '#webequipe-pdf-activity-export' ).on( 'click', handleExportActivity );
 		$( '#webequipe-pdf-activity-status-filter' ).on( 'change', handleActivityFilterChange );
 		$( '#webequipe-pdf-activity-per-page' ).on( 'change', handleActivityFilterChange );
@@ -1142,11 +1660,9 @@
 					updateActivityPagination( data.offset, data.limit, data.total );
 					updateActivityLastUpdated( data.updated );
 
-					if (
-						( data.stats && data.stats.processing > 0 ) ||
-						hasProcessingRecords( data.records )
-					) {
-						scheduleActivityPoll();
+					var inFlight = ( data.stats && data.stats.processing > 0 ) || hasProcessingRecords( data.records );
+					if ( inFlight ) {
+						scheduleActivityPoll( true );
 					} else {
 						clearActivityPoll();
 					}
@@ -1194,7 +1710,7 @@
 			function (record) {
 				var serial     = String( record.serial ).padStart( 2, '0' );
 				var pages      = formatActivityPages( record );
-				var status     = formatActivityStatus( record.index_status );
+				var status     = formatActivityStatus( record.display_status || record.index_status );
 				var updated    = formatActivityDate( record.display_date || record.completed_at || record.started_at );
 				var mediaLabel = webequipePdfSearch.strings.mediaId + ': ' + record.post_id;
 
@@ -1222,7 +1738,13 @@
 	 * Format page count for activity row
 	 */
 	function formatActivityPages(record) {
-		if ( 'processing' === record.index_status && record.pages_indexed < record.page_count ) {
+		var status = record.display_status || record.index_status;
+
+		if (
+			( 'processing' === status || 'scheduled' === status || 'stalled' === status ) &&
+			record.page_count > 0 &&
+			record.pages_indexed < record.page_count
+		) {
 			return formatString(
 				webequipePdfSearch.strings.pagesProgress,
 				record.pages_indexed,
@@ -1241,7 +1763,11 @@
 		if ( 'completed' === status ) {
 			label = webequipePdfSearch.strings.statusCompleted;
 		} else if ( 'processing' === status ) {
-			label = webequipePdfSearch.strings.statusProcessing;
+			label = webequipePdfSearch.strings.processing;
+		} else if ( 'scheduled' === status ) {
+			label = webequipePdfSearch.strings.statusScheduled;
+		} else if ( 'stalled' === status ) {
+			label = webequipePdfSearch.strings.statusStalled;
 		} else if ( 'pending' === status ) {
 			label = webequipePdfSearch.strings.statusPending;
 		} else if ( 'failed' === status ) {
@@ -1370,7 +1896,8 @@
 
 		return records.some(
 			function (record) {
-				return 'processing' === record.index_status || 'pending' === record.index_status;
+				var status = record.display_status || record.index_status;
+				return 'processing' === status || 'scheduled' === status || 'stalled' === status || 'pending' === status;
 			}
 		);
 	}
@@ -1378,9 +1905,9 @@
 	/**
 	 * Poll activity list while jobs are running
 	 */
-	function scheduleActivityPoll() {
+	function scheduleActivityPoll(inFlight) {
 		clearActivityPoll();
-		activityPollTimer = setTimeout( loadActivityList, 30000 );
+		activityPollTimer = setTimeout( loadActivityList, inFlight ? 5000 : 30000 );
 	}
 
 	/**

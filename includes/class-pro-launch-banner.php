@@ -23,15 +23,31 @@ class Pro_Launch_Banner {
 	const DISMISSED_META = 'webequipe_pro_banner_dismissed';
 
 	/**
-	 * Early access landing page URL.
+	 * Pro pricing page URL.
 	 */
-	const LANDING_URL = 'https://webequipe.com/pdf-search-pro-early-access';
+	const PRICING_URL = 'https://webequipe.com/pdf-search/#pricing';
 
 	/**
 	 * Register AJAX handler for dismiss.
 	 */
 	public function __construct() {
 		add_action( 'wp_ajax_webequipe_dismiss_pro_banner', array( $this, 'ajax_dismiss' ) );
+	}
+
+	/**
+	 * Pricing page URL for Pro upsell links.
+	 *
+	 * @since 1.2.2
+	 * @return string
+	 */
+	public static function get_pricing_url() {
+		/**
+		 * Filter the Pro pricing page URL used in admin upsell links.
+		 *
+		 * @since 1.2.2
+		 * @param string $url Pricing page URL.
+		 */
+		return apply_filters( 'webequipe_pdf_search_pro_pricing_url', self::PRICING_URL );
 	}
 
 	/**
@@ -49,13 +65,18 @@ class Pro_Launch_Banner {
 			return;
 		}
 
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( $screen && 'pdf-search_page_webequipe-pdf-search-upgrade' === $screen->id ) {
+			return;
+		}
+
 		$features = array(
 			__( 'OCR for scanned PDFs', 'webequipe-pdf-search' ),
 			__( 'Private/member-only search', 'webequipe-pdf-search' ),
 			__( 'Analytics dashboard', 'webequipe-pdf-search' ),
 		);
 
-		$landing_url = apply_filters( 'webequipe_pdf_search_pro_banner_url', self::LANDING_URL );
+		$landing_url = apply_filters( 'webequipe_pdf_search_pro_banner_url', self::get_pricing_url() );
 
 		$view = WEBEQUIPE_PDF_SEARCH_DIR . 'admin/views/pro-launch-banner.php';
 		if ( file_exists( $view ) ) {

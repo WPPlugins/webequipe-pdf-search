@@ -13,3 +13,16 @@
 	object-fit: contain;
 	padding-top: 7px;
 }
+
+#toplevel_page_webequipe-pdf-search .webequipe-pdf-upgrade-menu-badge {
+	display: inline-block;
+	margin-left: 4px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: #6d28d9;
+	color: #fff;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 1.45;
+	vertical-align: middle;
+}

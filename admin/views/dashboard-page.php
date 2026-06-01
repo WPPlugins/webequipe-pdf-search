@@ -112,6 +112,16 @@ if ( ! function_exists( 'webequipe_pdf_dashboard_status_pill' ) ) {
 						);
 						?>
 					</p>
+				<?php elseif ( (int) $webequipe_pdf_stats['total_indexed'] > 0 ) : ?>
+					<p class="webequipe-pdf-dashboard-banner-meta">
+						<?php
+						printf(
+							/* translators: %d: number of indexed PDF documents. */
+							esc_html( _n( '%d PDF indexed', '%d PDFs indexed', (int) $webequipe_pdf_stats['total_indexed'], 'webequipe-pdf-search' ) ),
+							(int) $webequipe_pdf_stats['total_indexed']
+						);
+						?>
+					</p>
 				<?php else : ?>
 					<p class="webequipe-pdf-dashboard-banner-meta"><?php esc_html_e( 'No documents indexed yet.', 'webequipe-pdf-search' ); ?></p>
 				<?php endif; ?>

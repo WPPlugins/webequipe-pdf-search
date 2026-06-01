@@ -1,14 +1,14 @@
 === WebEquipe PDF Search ===
 Contributors: webequipe, bdsarwar
-Tags: pdf, search, document search, full-text search, media search
+Tags: pdf, search, pdf search, ocr, document search
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Search inside your PDF documents. Index text-based PDFs page by page and show their content in WordPress search.
+Search inside your PDF documents. Index text-based PDFs in WordPress search. Pro adds OCR, private search, and analytics.
 
 == Description ==
 
@@ -50,7 +50,8 @@ Full details and shortcode options: **PDF Search → Help**.
 
 = What You Can Do =
 
-* **Dashboard** – Indexed PDF count, pages indexed, coverage, search health, recent activity, quick links, and **Re-index All PDFs**.
+* **Dashboard** – Indexed PDF count, pages indexed, coverage, search health, recent activity, quick links, and **Re-index All PDFs** (status banner uses live index data).
+* **Manage PDFs** – Scan the library, filter by status (including Processing / Scheduled), cancel in-flight jobs, bulk actions, and accurate **Re-index All** progress with a do-not-refresh notice.
 * **Full-text search** – Search inside PDF content by page; one result per PDF with the best-matching excerpt.
 * **Control each PDF** – Index, unindex, exclude, or retry from the Media Library, **Manage PDFs**, or the attachment screen.
 * **Bulk actions** – Index, unindex, include, or exclude multiple PDFs at once (Media Library or Manage PDFs).
@@ -58,6 +59,28 @@ Full details and shortcode options: **PDF Search → Help**.
 * **Search display** – Configure icons, meta, previews, and excerpts in settings.
 * **Shortcode** – Add a PDF-only search form with `[webequipe_pdf_search_form]` (see **PDF Search → Help**).
 * **Background processing** – Large PDFs above the page threshold are indexed page-by-page in the background to avoid timeouts.
+
+= Pro Version — OCR, Private Search & Analytics =
+
+The free plugin indexes standard text-based PDFs. **WebEquipe PDF Search Pro** is optional (sold separately) and extends the free plugin with three features document-heavy sites often need:
+
+**OCR for Scanned PDFs (Starter, Pro & Agency)**
+Scanned PDFs, archived documents, and image-based files are invisible to the free plugin. Pro uses Google Vision OCR to read and index them automatically on upload—no pre-processing, no extra tools. Government records, old meeting minutes, scanned handbooks: all searchable.
+
+**Private PDF Search (Pro & Agency)**
+Mark any PDF as Private. It remains fully indexed but disappears from search results for logged-out visitors. Perfect for member-only handbooks, restricted resources, and confidential documents—without removing them from your Media Library.
+
+**Analytics Dashboard (Pro & Agency)**
+See exactly what visitors search for and—more importantly—what they search for and don't find. Zero-result queries are your content gap list. Top queries, most-clicked PDFs, and click-through rates, all in one admin screen.
+
+**Plans at a glance:**
+
+* **Free** – Full-text search, auto indexing, shortcode, bulk actions, multisite. Forever free.
+* **Starter** – Everything in Free + OCR (1,000 pages/month), advanced filters. From $89/yr.
+* **Pro** – Everything in Starter + Private PDF search, Analytics dashboard, 3,000 OCR pages/month, 5 sites. From $169/yr.
+* **Agency** – Everything in Pro + white-label mode, 10,000 OCR pages/month, unlimited sites. From $529/yr.
+
+[See full pricing and feature comparison →](https://webequipe.com/pdf-search/#pricing)
 
 == Installation ==
 
@@ -91,7 +114,23 @@ Full details and shortcode options: **PDF Search → Help**.
 
 = What kind of PDFs are supported? =
 
-Standard, text-based PDFs (e.g. exported from Word or Google Docs). Default max size 50MB (up to 500MB in **PDF Search → Settings**). Scanned or image-only PDFs with no extractable text are marked **Error**—use OCR first, then upload a text-based PDF. Password-protected PDFs cannot be indexed. Mixed PDFs (some text pages, some image-only) index with a warning; search uses the text pages only.
+Standard, text-based PDFs (e.g. exported from Word or Google Docs). Default max size 50MB (up to 500MB in **PDF Search → Settings**). Scanned or image-only PDFs with no extractable text are marked **Error** in the free plugin—use **WebEquipe PDF Search Pro** for OCR, or run OCR elsewhere and upload a text-based PDF. Password-protected PDFs cannot be indexed. Mixed PDFs (some text pages, some image-only) index with a warning; search uses the text pages only.
+
+= Does it work with scanned PDFs? =
+
+Not in the free version. Scanned PDFs are image files with no extractable text—the free plugin marks them as **Error**. **WebEquipe PDF Search Pro** (Starter plan and above) uses Google Vision OCR to index scanned and image-based PDFs automatically on upload. No pre-processing or extra tools needed. [See Pro plans →](https://webequipe.com/pdf-search/#pricing)
+
+= Can I restrict certain PDFs to logged-in users only? =
+
+Not in the free version. The free plugin's **Exclude** feature keeps PDFs out of search entirely, but cannot show them only to logged-in visitors. **Private PDF Search** is available on Pro and Agency plans—mark any PDF as Private and it becomes invisible in search for logged-out visitors while remaining fully indexed for members. [See Pro plans →](https://webequipe.com/pdf-search/#pricing)
+
+= Is there an analytics dashboard to see what visitors search for? =
+
+Not in the free version. The **Analytics Dashboard**—showing top search queries, zero-result searches, and most-clicked PDFs—is available on Pro and Agency plans. Zero-result queries show you exactly what content visitors need but can't find. [See Pro plans →](https://webequipe.com/pdf-search/#pricing)
+
+= Is there a Pro version? =
+
+Yes. **WebEquipe PDF Search Pro** adds OCR for scanned PDFs, Private PDF search for logged-in users only, an Analytics dashboard, advanced search filters, white-label mode (Agency), and more. [View plans and pricing →](https://webequipe.com/pdf-search/#pricing)
 
 = Why don't my PDFs appear in search? =
 
@@ -104,6 +143,8 @@ Standard, text-based PDFs (e.g. exported from Word or Google Docs). Default max 
 
 Use **Exclude** on the PDF (Media Library or **PDF Search → Manage PDFs**). Excluded PDFs are never indexed and never appear in search, even after **Re-index All PDFs**. Use **Include**, then **Index**, to allow indexing again.
 
+To keep a PDF indexed but hidden from logged-out visitors only (e.g. for member resources), use **Private PDF Search** available on Pro and Agency plans. [See Pro plans →](https://webequipe.com/pdf-search/#pricing)
+
 = What's the difference between Unindex, Exclude, and Include? =
 
 * **Unindex** – Removes the PDF from search for now. You can index it again anytime (e.g. **Index** or **Re-index All PDFs**).
@@ -115,10 +156,6 @@ Use **Exclude** on the PDF (Media Library or **PDF Search → Manage PDFs**). Ex
 **Media Library:** Select the PDFs → Bulk Actions → "Index PDFs" (or "Unindex"/"Exclude"/"Include") → Apply.
 
 **Manage PDFs:** Go to **PDF Search → Manage PDFs** → **Scan PDFs** → select PDFs → choose bulk action → **Apply**. You can also filter by status (Indexed, Not Indexed, Excluded, Errors).
-
-= Does it work with scanned PDFs? =
-
-Only after OCR or conversion to a text-based PDF. Pure image-only/scanned files have no extractable text and are marked **Error** with guidance in the admin UI.
 
 = What's the maximum PDF size? =
 
@@ -148,6 +185,9 @@ Ensure PDFs are indexed (Media Library → "Search Indexed" column), **Enable Se
 = Indexing fails or times out =
 In **PDF Search → Settings**: enable **Background Processing**, review **Pages Per Batch** and **Page Index Threshold** for large files, and lower **Batch Size** if **Re-index All PDFs** stops early. Under **Advanced**, adjust **Processing Timeout** and ensure PHP `memory_limit` and `max_execution_time` are sufficient (see **Help**). Very large PDFs are processed in multiple page batches automatically when over the threshold.
 
+= Scanned PDFs marked as Error =
+The free plugin cannot extract text from image-based or scanned PDFs—this is expected. To index scanned PDFs, use **WebEquipe PDF Search Pro** (Starter plan and above) which includes built-in Google Vision OCR. [See Pro plans →](https://webequipe.com/pdf-search/#pricing)
+
 = Legacy index after upgrade =
 If you see a notice about migrating to per-page indexing, run **Re-index All PDFs** from the Dashboard or Index Activity page.
 
@@ -175,6 +215,15 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 8. Shortcode – copy the [webequipe_pdf_search_form] shortcode with custom attributes and embed a PDF-only search form anywhere on your site.
 
 == Changelog ==
+
+= 1.2.2 =
+* Fixed: Dashboard status banner no longer shows "No documents indexed yet" when PDFs are already indexed; counts and last index date use the per-page index tables.
+* Fixed: **Clear Entire Index** now clears per-page files/pages data and related post meta, not only the legacy index table.
+* Improved: **Manage PDFs** — summary metrics, **Scan PDFs**, last-scanned time, pagination, and clearer status (Indexed, Not Indexed, Processing, Scheduled, Stalled, Error, Excluded).
+* Improved: **Re-index All PDFs** processes every non-excluded PDF (including when **Manual Only** indexing is selected); large files queue as **Scheduled** so smaller PDFs are not skipped; progress warns you to keep the page open until finished.
+* Improved: **Index Activity** status for the current run matches **Manage PDFs**; **Refresh** added; stale log rows sync when indexing finishes elsewhere.
+* Added: Cancel in-flight indexing from **Manage PDFs**; **Resume** for stalled jobs; contextual indexing error details (including when **Pro** OCR may help for scanned or secured PDFs—link to **PDF Search → Upgrade to Pro** in admin only).
+* Added: **WebEquipe PDF Search Pro** — OCR for scanned PDFs, Private PDF Search, and Analytics Dashboard. [See plans →](https://webequipe.com/pdf-search/#pricing)
 
 = 1.2.1 =
 * Readme and user-facing docs aligned with 1.2.x admin UI (PDF Search menu, Dashboard, Index Activity, per-page indexing, and current settings).
@@ -223,6 +272,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 
 == Upgrade Notice ==
 
+= 1.2.2 =
+Fixes Dashboard index counts and full clear-index behavior. Improves Manage PDFs, Re-index All reliability for large libraries, and Index Activity status. Optional Pro add-on for OCR and more. Recommended update; run **Re-index All PDFs** once after upgrading if you use per-page indexing from 1.2.0.
+
 = 1.2.1 =
 Documentation and readme updates for the 1.2.x admin experience. If you use 1.2.0 already, no code changes required; new installs and upgraders from 1.1.x should run **Re-index All PDFs** once.
 
@@ -251,3 +303,4 @@ Developed by [WebEquipe](https://webequipe.com). Uses [smalot/pdfparser](https:/
 == Support ==
 
 * Support: https://wordpress.org/support/plugin/webequipe-pdf-search
+* Pro plans and pricing: https://webequipe.com/pdf-search/

@@ -1,12 +1,12 @@
 <?php
 /**
- * Pro launch banner partial
+ * Pro upsell banner partial
  *
  * @package WebEquipe\PDFSearch
  * @since 1.2.0
  *
  * @var array  $features    Feature labels for chips.
- * @var string $landing_url CTA URL.
+ * @var string $landing_url Pricing page URL.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		id="webequipe-pro-banner-dismiss"
 		class="webequipe-pdf-pro-banner-dismiss"
 		title="<?php esc_attr_e( 'Dismiss', 'webequipe-pdf-search' ); ?>"
-		aria-label="<?php esc_attr_e( 'Dismiss Pro launch banner', 'webequipe-pdf-search' ); ?>"
+		aria-label="<?php esc_attr_e( 'Dismiss Pro upgrade banner', 'webequipe-pdf-search' ); ?>"
 	>
 		<span aria-hidden="true">&times;</span>
 	</button>
@@ -27,10 +27,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<div class="webequipe-pdf-pro-banner-inner">
 		<div class="webequipe-pdf-pro-banner-main">
 			<p class="webequipe-pdf-pro-banner-title">
-				<?php esc_html_e( '🚀 PDF Search Pro — Coming Soon', 'webequipe-pdf-search' ); ?>
+				<?php esc_html_e( 'PDF Search Pro is available', 'webequipe-pdf-search' ); ?>
 			</p>
 			<p class="webequipe-pdf-pro-banner-subtitle">
-				<?php esc_html_e( 'Unlock OCR, private file search, and analytics for document-heavy sites', 'webequipe-pdf-search' ); ?>
+				<?php esc_html_e( 'Add OCR for scanned PDFs, private member-only search, and an analytics dashboard.', 'webequipe-pdf-search' ); ?>
 			</p>
 			<div class="webequipe-pdf-pro-banner-chips">
 				<?php foreach ( $features as $webequipe_pdf_pro_feature ) : ?>
@@ -49,10 +49,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 				target="_blank"
 				rel="noopener noreferrer"
 			>
-				<?php esc_html_e( 'Join early access — 30% off at launch', 'webequipe-pdf-search' ); ?>
+				<?php esc_html_e( 'View plans & pricing', 'webequipe-pdf-search' ); ?>
 			</a>
 			<p class="webequipe-pdf-pro-banner-trust">
-				<?php esc_html_e( 'No spam. One email when Pro launches.', 'webequipe-pdf-search' ); ?>
+				<?php esc_html_e( 'Separate Pro plugin. Install after purchase to replace this free version.', 'webequipe-pdf-search' ); ?>
 			</p>
 		</div>
 	</div>

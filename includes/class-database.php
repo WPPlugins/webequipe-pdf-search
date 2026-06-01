@@ -1228,27 +1228,408 @@ class Database {
 			return 'not_indexed';
 		}
 
-		if ( '' !== self::get_index_error_message( $post_id ) ) {
-			return 'error';
-		}
-
 		if ( get_post_meta( $post_id, '_webequipe_pdf_search_excluded', true ) ) {
 			return 'excluded';
+		}
+
+		$file       = self::get_indexed_file( $post_id );
+		$job_status = get_post_meta( $post_id, '_webequipe_pdf_indexing_status', true );
+
+		$in_flight = in_array( $job_status, array( 'processing', 'scheduled' ), true )
+			|| ( $file && in_array( $file->index_status, array( 'pending', 'processing' ), true ) );
+
+		if ( $in_flight ) {
+			if ( self::is_indexing_job_stalled( $post_id ) ) {
+				return 'stalled';
+			}
+			return 'scheduled' === $job_status ? 'scheduled' : 'processing';
+		}
+
+		if ( '' !== self::get_index_error_message( $post_id ) ) {
+			return 'error';
 		}
 
 		if ( self::get_indexed_pdf( $post_id ) ) {
 			return 'indexed';
 		}
 
-		$job_status = get_post_meta( $post_id, '_webequipe_pdf_indexing_status', true );
-		if ( 'processing' === $job_status ) {
-			return 'processing';
-		}
-		if ( 'scheduled' === $job_status ) {
-			return 'scheduled';
+		return 'not_indexed';
+	}
+
+	/**
+	 * Whether an attachment has an indexing job that is not finished.
+	 *
+	 * @since 1.2.2
+	 * @param int $post_id Attachment post ID.
+	 * @return bool
+	 */
+	public static function indexing_job_in_flight( $post_id ) {
+		$post_id = absint( $post_id );
+		if ( ! $post_id ) {
+			return false;
 		}
 
-		return 'not_indexed';
+		$file       = self::get_indexed_file( $post_id );
+		$job_status = get_post_meta( $post_id, '_webequipe_pdf_indexing_status', true );
+
+		return in_array( $job_status, array( 'processing', 'scheduled' ), true )
+			|| ( $file && in_array( $file->index_status, array( 'pending', 'processing' ), true ) );
+	}
+
+	/**
+	 * True when indexing is in progress but no WP-Cron event is queued to continue.
+	 *
+	 * @since 1.2.2
+	 * @param int $post_id Attachment post ID.
+	 * @return bool
+	 */
+	public static function is_indexing_job_stalled( $post_id ) {
+		if ( ! self::indexing_job_in_flight( $post_id ) ) {
+			return false;
+		}
+
+		return ! wp_next_scheduled( 'webequipe_pdf_search_index_pages', array( absint( $post_id ) ) );
+	}
+
+	/**
+	 * Attachment IDs with in-flight indexing and no scheduled cron continuation.
+	 *
+	 * @since 1.2.2
+	 * @param int $limit Max IDs to return.
+	 * @return int[]
+	 */
+	public static function get_stalled_indexing_post_ids( $limit = 10 ) {
+		global $wpdb;
+
+		$limit = max( 1, min( 50, (int) $limit ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Find in-flight indexing meta.
+		$post_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value IN ('processing', 'scheduled') LIMIT %d",
+				'_webequipe_pdf_indexing_status',
+				100
+			)
+		);
+
+		$stalled = array();
+		foreach ( (array) $post_ids as $post_id ) {
+			$post_id = absint( $post_id );
+			if ( ! $post_id || ! self::is_indexing_job_stalled( $post_id ) ) {
+				continue;
+			}
+			$stalled[] = $post_id;
+			if ( count( $stalled ) >= $limit ) {
+				break;
+			}
+		}
+
+		return $stalled;
+	}
+
+	/**
+	 * All PDF attachment IDs in the media library (ascending ID).
+	 *
+	 * @since 1.2.2
+	 * @return int[]
+	 */
+	public static function get_pdf_attachment_ids() {
+		$attachments = get_posts(
+			array(
+				'post_type'              => 'attachment',
+				'post_mime_type'         => 'application/pdf',
+				'post_status'            => 'inherit',
+				'fields'                 => 'ids',
+				'posts_per_page'         => -1,
+				'orderby'                => 'ID',
+				'order'                  => 'ASC',
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		);
+
+		return is_array( $attachments ) ? array_map( 'absint', $attachments ) : array();
+	}
+
+	/**
+	 * PDF attachment IDs that Re-index All should process (not excluded).
+	 *
+	 * @since 1.2.2
+	 * @return int[]
+	 */
+	public static function get_reindexable_pdf_attachment_ids( $pending_only = false ) {
+		$ids = array();
+
+		foreach ( self::get_pdf_attachment_ids() as $post_id ) {
+			if ( ! $post_id || get_post_meta( $post_id, '_webequipe_pdf_search_excluded', true ) ) {
+				continue;
+			}
+
+			if ( $pending_only ) {
+				// Only PDFs never started — do not restart ones already queued (Scheduled/Stalled).
+				if ( 'not_indexed' !== self::get_pdf_display_status( $post_id ) ) {
+					continue;
+				}
+			}
+
+			$ids[] = $post_id;
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Count reindexable PDFs that are not fully indexed yet (for Re-index All progress).
+	 *
+	 * @since 1.2.2
+	 * @return int
+	 */
+	public static function count_reindex_pending_pdfs() {
+		$pending = 0;
+
+		foreach ( self::get_reindexable_pdf_attachment_ids() as $post_id ) {
+			$status = self::get_pdf_display_status( $post_id );
+			if ( in_array( $status, array( 'not_indexed', 'processing', 'scheduled', 'stalled' ), true ) ) {
+				++$pending;
+			}
+		}
+
+		return $pending;
+	}
+
+	/**
+	 * Count PDFs whose live status is processing, scheduled, or stalled (matches Manage PDFs).
+	 *
+	 * @since 1.2.2
+	 * @return int
+	 */
+	public static function count_in_flight_indexing_jobs() {
+		global $wpdb;
+
+		$candidate_ids = array();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Candidates for in-flight indexing.
+		$from_meta = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value IN ('processing', 'scheduled')",
+				'_webequipe_pdf_indexing_status'
+			)
+		);
+
+		$files_table = self::get_files_table_name();
+		if ( self::table_exists( $files_table ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Files table in-flight rows.
+			$from_files = $wpdb->get_col(
+				$wpdb->prepare(
+					'SELECT DISTINCT post_id FROM %i WHERE index_status IN (%s, %s)',
+					$files_table,
+					'pending',
+					'processing'
+				)
+			);
+			$candidate_ids = array_merge( (array) $from_meta, (array) $from_files );
+		} else {
+			$candidate_ids = (array) $from_meta;
+		}
+
+		$candidate_ids = array_unique( array_map( 'absint', $candidate_ids ) );
+		$count         = 0;
+
+		foreach ( $candidate_ids as $post_id ) {
+			if ( ! $post_id ) {
+				continue;
+			}
+			$live = self::get_pdf_display_status( $post_id );
+			if ( in_array( $live, array( 'processing', 'scheduled', 'stalled' ), true ) ) {
+				++$count;
+			}
+		}
+
+		return $count;
+	}
+
+	/**
+	 * Close open activity log rows when the document is no longer indexing.
+	 *
+	 * @since 1.2.2
+	 * @param int $post_id Attachment post ID.
+	 * @return void
+	 */
+	public static function sync_open_activity_log_with_live_state( $post_id ) {
+		$post_id = absint( $post_id );
+		if ( ! $post_id ) {
+			return;
+		}
+
+		$log_id = (int) get_post_meta( $post_id, self::META_ACTIVITY_LOG_ID, true );
+		if ( ! $log_id ) {
+			return;
+		}
+
+		$live = self::get_pdf_display_status( $post_id );
+		if ( in_array( $live, array( 'processing', 'scheduled', 'stalled' ), true ) ) {
+			return;
+		}
+
+		if ( 'indexed' === $live ) {
+			$file = self::get_indexed_file( $post_id );
+			self::log_activity_complete( $post_id, $file ? (int) $file->page_count : 0 );
+			return;
+		}
+
+		if ( 'error' === $live ) {
+			self::log_activity_fail( $post_id, self::get_index_error_message( $post_id ) );
+			return;
+		}
+
+		self::update_activity_terminal_status( $post_id, 'cancelled', '', 0 );
+	}
+
+	/**
+	 * Status label for Index Activity rows — matches Manage PDFs for the current run.
+	 *
+	 * @since 1.2.2
+	 * @param int    $post_id       Attachment post ID.
+	 * @param int    $activity_id   Activity log row ID.
+	 * @param string $log_status    Raw status stored on the activity row.
+	 * @return string processing|scheduled|stalled|completed|failed|cancelled|pending
+	 */
+	public static function get_activity_row_display_status( $post_id, $activity_id, $log_status ) {
+		$post_id     = absint( $post_id );
+		$activity_id = absint( $activity_id );
+		$log_status  = sanitize_key( $log_status );
+		$active_id   = (int) get_post_meta( $post_id, self::META_ACTIVITY_LOG_ID, true );
+
+		if ( $activity_id && $activity_id === $active_id ) {
+			$live = self::get_pdf_display_status( $post_id );
+
+			if ( 'indexed' === $live ) {
+				return 'completed';
+			}
+			if ( 'error' === $live ) {
+				return 'failed';
+			}
+			if ( in_array( $live, array( 'not_indexed', 'excluded' ), true ) ) {
+				return 'cancelled';
+			}
+			if ( in_array( $live, array( 'processing', 'scheduled', 'stalled' ), true ) ) {
+				return $live;
+			}
+		}
+
+		if ( 'pending' === $log_status ) {
+			return 'processing';
+		}
+
+		return $log_status;
+	}
+
+	/**
+	 * Whether an activity display status counts as in progress (Manage PDFs + Activity).
+	 *
+	 * @since 1.2.2
+	 * @param string $display_status Display status slug.
+	 * @return bool
+	 */
+	public static function is_in_progress_display_status( $display_status ) {
+		return in_array(
+			sanitize_key( $display_status ),
+			array( 'processing', 'scheduled', 'stalled', 'pending' ),
+			true
+		);
+	}
+
+	/**
+	 * Sync stale open activity rows before building the activity list.
+	 *
+	 * @since 1.2.2
+	 * @return void
+	 */
+	public static function sync_stale_open_activity_logs() {
+		global $wpdb;
+
+		$table_name = self::get_activity_table_name();
+		if ( ! self::table_exists( $table_name ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Posts with open activity rows.
+		$post_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT post_id FROM %i WHERE index_status IN ('processing', 'pending')",
+				$table_name
+			)
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Posts with active log pointer meta.
+		$meta_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s",
+				self::META_ACTIVITY_LOG_ID
+			)
+		);
+
+		$post_ids = array_unique( array_map( 'absint', array_merge( (array) $post_ids, (array) $meta_ids ) ) );
+
+		foreach ( $post_ids as $post_id ) {
+			if ( $post_id ) {
+				self::sync_open_activity_log_with_live_state( $post_id );
+			}
+		}
+	}
+
+	/**
+	 * Cancel an in-flight per-page indexing job for an attachment.
+	 *
+	 * @since 1.2.2
+	 * @param int $post_id Attachment post ID.
+	 * @return bool True when a job was cancelled, false if nothing was in progress.
+	 */
+	public static function cancel_indexing_job( $post_id ) {
+		global $wpdb;
+
+		$post_id = absint( $post_id );
+		if ( ! $post_id ) {
+			return false;
+		}
+
+		$file       = self::get_indexed_file( $post_id );
+		$job_status = get_post_meta( $post_id, '_webequipe_pdf_indexing_status', true );
+
+		$in_flight = in_array( $job_status, array( 'processing', 'scheduled' ), true )
+			|| ( $file && in_array( $file->index_status, array( 'pending', 'processing' ), true ) );
+
+		if ( ! $in_flight ) {
+			return false;
+		}
+
+		wp_clear_scheduled_hook( 'webequipe_pdf_search_index_pages', array( $post_id ) );
+
+		$table_name = self::get_activity_table_name();
+		if ( self::table_exists( $table_name ) ) {
+			$now = current_time( 'mysql' );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Cancel in-flight activity rows.
+			$wpdb->query(
+				$wpdb->prepare(
+					"UPDATE %i SET index_status = %s, completed_at = %s WHERE post_id = %d AND index_status IN ('processing', 'pending')",
+					$table_name,
+					'cancelled',
+					$now,
+					$post_id
+				)
+			);
+		}
+
+		delete_post_meta( $post_id, '_webequipe_pdf_indexing_status' );
+		delete_post_meta( $post_id, self::META_ACTIVITY_LOG_ID );
+		delete_post_meta( $post_id, '_webequipe_pdf_index_cursor' );
+		delete_post_meta( $post_id, '_webequipe_pdf_index_page_count' );
+
+		self::delete_file_index( $post_id );
+		self::delete_legacy_pdf( $post_id );
+
+		return true;
 	}
 
 	/**
@@ -1496,6 +1877,80 @@ class Database {
 	}
 
 	/**
+	 * Remove all indexed PDF data (legacy table, per-page files/pages, and index post meta).
+	 *
+	 * Does not remove exclusion flags or activity log entries.
+	 *
+	 * @since 1.2.2
+	 * @return bool True on success, false if a table operation failed.
+	 */
+	public static function clear_entire_index() {
+		global $wpdb;
+
+		wp_clear_scheduled_hook( 'webequipe_pdf_search_index_pages' );
+
+		$tables = array(
+			self::get_pages_table_name(),
+			self::get_files_table_name(),
+			self::get_table_name(),
+		);
+
+		foreach ( $tables as $table_name ) {
+			if ( ! self::table_exists( $table_name ) ) {
+				continue;
+			}
+
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Trusted table name from get_*_table_name().
+			$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', $table_name ) );
+
+			if ( ! empty( $wpdb->last_error ) ) {
+				if ( function_exists( __NAMESPACE__ . '\webequipe_pdf_search_log' ) ) {
+					webequipe_pdf_search_log( 'clear_entire_index failed on ' . $table_name . ': ' . $wpdb->last_error, 'ERROR' );
+				}
+				return false;
+			}
+		}
+
+		update_option( 'webequipe_pdf_search_error_count', 0 );
+
+		$pdf_ids = get_posts(
+			array(
+				'post_type'              => 'attachment',
+				'post_mime_type'         => 'application/pdf',
+				'post_status'            => 'inherit',
+				'fields'                 => 'ids',
+				'posts_per_page'         => -1,
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		);
+
+		if ( is_array( $pdf_ids ) ) {
+			$meta_keys = array(
+				'_webequipe_pdf_indexing_status',
+				'_webequipe_pdf_index_error',
+				'_webequipe_pdf_index_warning',
+				self::META_ACTIVITY_LOG_ID,
+				'_webequipe_pdf_index_cursor',
+				'_webequipe_pdf_index_page_count',
+			);
+
+			foreach ( $pdf_ids as $post_id ) {
+				$post_id = absint( $post_id );
+				if ( ! $post_id ) {
+					continue;
+				}
+				foreach ( $meta_keys as $meta_key ) {
+					delete_post_meta( $post_id, $meta_key );
+				}
+			}
+		}
+
+		return true;
+	}
+
+	/**
 	 * Get indexing statistics
 	 *
 	 * @since 1.0.0
@@ -1548,14 +2003,52 @@ class Database {
 			$stats['percentage'] = round( ( $stats['total_indexed'] / $stats['total_in_library'] ) * 100, 1 );
 		}
 
-		// Get last index date.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom index table; no caching to ensure accurate stats.
-		$stats['last_index_date'] = $wpdb->get_var(
+		// Get last index date from per-page files, legacy index, and activity log (latest wins).
+		$last_index_candidates = array();
+
+		if ( self::table_exists( $files_table ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Per-page files table last index date.
+			$files_last_index = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT MAX(indexed_date) FROM %i WHERE index_status = %s",
+					$files_table,
+					'completed'
+				)
+			);
+			if ( ! empty( $files_last_index ) ) {
+				$last_index_candidates[] = $files_last_index;
+			}
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Legacy index table last index date.
+		$legacy_last_index = $wpdb->get_var(
 			$wpdb->prepare(
 				'SELECT MAX(indexed_date) FROM %i',
 				$table_name
 			)
 		);
+		if ( ! empty( $legacy_last_index ) ) {
+			$last_index_candidates[] = $legacy_last_index;
+		}
+
+		$activity_table = self::get_activity_table_name();
+		if ( self::table_exists( $activity_table ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Activity log last completed index date.
+			$activity_last_index = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT MAX(completed_at) FROM %i WHERE index_status = %s AND completed_at IS NOT NULL",
+					$activity_table,
+					'completed'
+				)
+			);
+			if ( ! empty( $activity_last_index ) ) {
+				$last_index_candidates[] = $activity_last_index;
+			}
+		}
+
+		if ( ! empty( $last_index_candidates ) ) {
+			$stats['last_index_date'] = max( $last_index_candidates );
+		}
 
 		// Get failed count from stored counter to avoid slow meta queries.
 		$stats['failed_count'] = self::get_error_count();
@@ -1767,7 +2260,7 @@ class Database {
 	 *
 	 * @since 1.2.0
 	 * @param int    $post_id    Attachment post ID.
-	 * @param string $status     completed|failed.
+	 * @param string $status     completed|failed|cancelled.
 	 * @param string $error      Error message when failed.
 	 * @param int    $page_count Final page count.
 	 * @return void
@@ -1994,13 +2487,15 @@ class Database {
 	 * @return array
 	 */
 	public static function get_activity_statistics() {
+		self::sync_stale_open_activity_logs();
+
 		$records = self::get_activity_records();
 
 		$stats = array(
 			'total_documents' => count( $records ),
 			'total_pages'     => 0,
 			'successful'      => 0,
-			'processing'      => 0,
+			'processing'      => self::count_in_flight_indexing_jobs(),
 			'failed'          => 0,
 		);
 
@@ -2008,8 +2503,6 @@ class Database {
 			if ( 'completed' === $record['index_status'] ) {
 				++$stats['successful'];
 				$stats['total_pages'] += (int) $record['page_count'];
-			} elseif ( in_array( $record['index_status'], array( 'processing', 'pending' ), true ) ) {
-				++$stats['processing'];
 			} elseif ( 'failed' === $record['index_status'] ) {
 				++$stats['failed'];
 			}
@@ -2026,6 +2519,8 @@ class Database {
 	 * @return array
 	 */
 	public static function get_activity_list( $args = array() ) {
+		self::sync_stale_open_activity_logs();
+
 		$defaults = array(
 			'offset'        => 0,
 			'limit'         => 20,
@@ -2040,7 +2535,7 @@ class Database {
 		$search        = sanitize_text_field( $args['search'] );
 		$status_filter = sanitize_key( $args['status_filter'] );
 
-		$allowed_filters = array( 'all', 'completed', 'processing', 'pending', 'failed', 'cancelled' );
+		$allowed_filters = array( 'all', 'completed', 'processing', 'scheduled', 'stalled', 'pending', 'failed', 'cancelled' );
 		if ( ! in_array( $status_filter, $allowed_filters, true ) ) {
 			$status_filter = 'all';
 		}
@@ -2071,7 +2566,17 @@ class Database {
 				array_filter(
 					$records,
 					function ( $record ) use ( $status_filter ) {
-						return $status_filter === $record['index_status'];
+						$display_status = self::get_activity_row_display_status(
+							(int) $record['post_id'],
+							(int) $record['activity_id'],
+							(string) $record['index_status']
+						);
+
+						if ( 'processing' === $status_filter ) {
+							return self::is_in_progress_display_status( $display_status );
+						}
+
+						return $status_filter === $display_status;
 					}
 				)
 			);
@@ -2110,20 +2615,42 @@ class Database {
 
 			$display_date = ! empty( $record['completed_at'] ) ? $record['completed_at'] : $record['started_at'];
 
+			$activity_id    = (int) $record['activity_id'];
+			$display_status = self::get_activity_row_display_status(
+				$post_id,
+				$activity_id,
+				(string) $record['index_status']
+			);
+
+			$page_count    = (int) $record['page_count'];
+			$pages_indexed = (int) $record['pages_indexed'];
+			$active_id     = (int) get_post_meta( $post_id, self::META_ACTIVITY_LOG_ID, true );
+
+			if ( $activity_id && $activity_id === $active_id && self::is_in_progress_display_status( $display_status ) ) {
+				$file = self::get_indexed_file( $post_id );
+				if ( $file ) {
+					$page_count    = (int) $file->page_count;
+					$pages_indexed = (int) $file->pages_indexed;
+				}
+			}
+
 			$formatted[] = array(
-				'activity_id'   => (int) $record['activity_id'],
-				'serial'        => $offset + $index + 1,
-				'post_id'       => $post_id,
-				'title'         => sanitize_text_field( $title ),
-				'filename'      => sanitize_file_name( $record['pdf_filename'] ),
-				'page_count'    => (int) $record['page_count'],
-				'pages_indexed' => (int) $record['pages_indexed'],
-				'index_status'  => sanitize_key( $record['index_status'] ),
-				'error_message' => sanitize_text_field( $record['error_message'] ),
-				'started_at'    => sanitize_text_field( $record['started_at'] ),
-				'completed_at'  => ! empty( $record['completed_at'] ) ? sanitize_text_field( $record['completed_at'] ) : '',
-				'display_date'  => sanitize_text_field( $display_date ),
-				'edit_link'     => esc_url_raw( $edit_link ),
+				'activity_id'     => $activity_id,
+				'serial'          => $offset + $index + 1,
+				'post_id'         => $post_id,
+				'title'           => sanitize_text_field( $title ),
+				'filename'        => sanitize_file_name( $record['pdf_filename'] ),
+				'page_count'      => $page_count,
+				'pages_indexed'   => $pages_indexed,
+				'index_status'    => sanitize_key( $record['index_status'] ),
+				'display_status'  => sanitize_key( $display_status ),
+				'is_current_run'  => $activity_id && $activity_id === $active_id,
+				'error_message'   => sanitize_text_field( $record['error_message'] ),
+				'started_at'      => sanitize_text_field( $record['started_at'] ),
+				'completed_at'    => ! empty( $record['completed_at'] ) ? sanitize_text_field( $record['completed_at'] ) : '',
+				'display_date'    => sanitize_text_field( $display_date ),
+				'edit_link'       => esc_url_raw( $edit_link ),
+				'manage_pdf_link' => esc_url_raw( admin_url( 'admin.php?page=webequipe-pdf-search-manage' ) ),
 			);
 		}
 

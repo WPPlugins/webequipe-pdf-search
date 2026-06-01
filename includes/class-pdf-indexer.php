@@ -30,6 +30,27 @@ class PDF_Indexer {
 	const META_INDEX_PAGE_COUNT = '_webequipe_pdf_index_page_count';
 
 	/**
+	 * Whether core indexing hooks (cron batches, delete cleanup) are registered.
+	 *
+	 * @var bool
+	 */
+	private static $core_hooks_registered = false;
+
+	/**
+	 * Whether automatic upload/update indexing hooks are registered.
+	 *
+	 * @var bool
+	 */
+	private static $auto_hooks_registered = false;
+
+	/**
+	 * When true, page batches run synchronously (Re-index All) without scheduling WP-Cron between batches.
+	 *
+	 * @var bool
+	 */
+	private $sync_page_indexing = false;
+
+	/**
 	 * Initialize hooks
 	 *
 	 * @since 1.0.0
@@ -39,15 +60,49 @@ class PDF_Indexer {
 			return;
 		}
 
-		$settings = Database::get_settings();
+		self::register_core_hooks( $this );
 
-		if ( isset( $settings['enable_indexing'] ) && $settings['enable_indexing'] ) {
-			add_action( 'add_attachment', array( $this, 'index_on_upload' ) );
-			add_action( 'edit_attachment', array( $this, 'index_on_update' ) );
-			add_action( 'delete_attachment', array( $this, 'remove_on_delete' ) );
-			add_action( 'webequipe_pdf_search_background_index', array( $this, 'background_index' ) );
-			add_action( 'webequipe_pdf_search_index_pages', array( $this, 'process_page_batch' ) );
+		$settings = Database::get_settings();
+		if ( ! empty( $settings['enable_indexing'] ) ) {
+			self::register_auto_index_hooks( $this );
 		}
+	}
+
+	/**
+	 * Register hooks required for manual indexing, bulk re-index, and background page batches.
+	 *
+	 * @since 1.2.2
+	 * @param PDF_Indexer $indexer Indexer instance.
+	 * @return void
+	 */
+	private static function register_core_hooks( PDF_Indexer $indexer ) {
+		if ( self::$core_hooks_registered ) {
+			return;
+		}
+
+		self::$core_hooks_registered = true;
+
+		add_action( 'delete_attachment', array( $indexer, 'remove_on_delete' ) );
+		add_action( 'webequipe_pdf_search_background_index', array( $indexer, 'background_index' ) );
+		add_action( 'webequipe_pdf_search_index_pages', array( $indexer, 'process_page_batch' ) );
+	}
+
+	/**
+	 * Register automatic indexing on upload/update (Native mode only).
+	 *
+	 * @since 1.2.2
+	 * @param PDF_Indexer $indexer Indexer instance.
+	 * @return void
+	 */
+	private static function register_auto_index_hooks( PDF_Indexer $indexer ) {
+		if ( self::$auto_hooks_registered ) {
+			return;
+		}
+
+		self::$auto_hooks_registered = true;
+
+		add_action( 'add_attachment', array( $indexer, 'index_on_upload' ) );
+		add_action( 'edit_attachment', array( $indexer, 'index_on_update' ) );
 	}
 
 	/**
@@ -76,10 +131,6 @@ class PDF_Indexer {
 				return;
 			}
 
-			if ( $settings['enable_background'] && $file_size > 10485760 ) {
-				$this->schedule_page_indexing( $attachment_id );
-				return;
-			}
 		}
 
 		$this->index_pdf( $attachment_id );
@@ -158,17 +209,24 @@ class PDF_Indexer {
 	 * Index a PDF file (per-page storage).
 	 *
 	 * @since 1.0.0
-	 * @param int $attachment_id Attachment post ID.
+	 * @param int   $attachment_id Attachment post ID.
+	 * @param array $args          Optional. bulk_reindex (bool) — finish all pages in this request (Re-index All).
 	 * @return bool True on success, false on failure
 	 */
-	public function index_pdf( $attachment_id ) {
+	public function index_pdf( $attachment_id, $args = array() ) {
+		$args         = is_array( $args ) ? $args : array();
+		$bulk_reindex = ! empty( $args['bulk_reindex'] );
 		if ( ! $this->is_pdf( $attachment_id ) ) {
 			return false;
 		}
 
+		$previous_sync      = $this->sync_page_indexing;
+		$this->sync_page_indexing = $bulk_reindex;
+
 		if ( ! class_exists( 'Smalot\PdfParser\Parser' ) ) {
 			$error = __( 'PDF parser library not found. Please reinstall the plugin to restore required files.', 'webequipe-pdf-search' );
 			$this->fail_index( $attachment_id, $error );
+			$this->sync_page_indexing = $previous_sync;
 			return false;
 		}
 
@@ -182,13 +240,22 @@ class PDF_Indexer {
 		$file_path = get_attached_file( $attachment_id );
 		if ( ! $file_path || ! file_exists( $file_path ) ) {
 			$this->fail_index( $attachment_id, __( 'PDF file not found on server.', 'webequipe-pdf-search' ) );
+			$this->sync_page_indexing = $previous_sync;
 			return false;
+		}
+
+		$filesize = filesize( $file_path );
+		if ( $bulk_reindex && $this->should_queue_bulk_pdf_for_background( $filesize, $settings ) ) {
+			$queued = $this->queue_pdf_for_background_indexing( $attachment_id, $file_path );
+			$this->sync_page_indexing = $previous_sync;
+			return $queued;
 		}
 
 		$raw    = file_get_contents( $file_path, false, null, 0, 4 );
 		$header = ( false !== $raw && strlen( $raw ) >= 4 ) ? substr( $raw, 0, 4 ) : false;
 		if ( false === $header || '%PDF' !== $header ) {
 			$this->fail_index( $attachment_id, __( 'Invalid PDF file format or file is not readable.', 'webequipe-pdf-search' ) );
+			$this->sync_page_indexing = $previous_sync;
 			return false;
 		}
 
@@ -198,6 +265,7 @@ class PDF_Indexer {
 		Database::delete_pages_for_post( $attachment_id );
 
 		if ( ! $this->start_page_index_job( $attachment_id ) ) {
+			$this->sync_page_indexing = $previous_sync;
 			return false;
 		}
 
@@ -206,10 +274,21 @@ class PDF_Indexer {
 		$batch      = isset( $settings['pages_per_batch'] ) ? (int) $settings['pages_per_batch'] : 5;
 		$batch      = max( 1, min( 50, $batch ) );
 
-		$use_background = ! empty( $settings['enable_background'] ) && $page_count > $threshold;
+		// During Re-index All, large page counts must not block the queue — schedule after the first batch.
+		if ( $bulk_reindex && $page_count > $threshold ) {
+			$this->process_page_batch( $attachment_id );
+			$this->sync_page_indexing = false;
+			$this->schedule_page_indexing( $attachment_id );
+			$this->sync_page_indexing = $previous_sync;
+			return true;
+		}
+
+		// Bulk re-index completes each PDF in-process so Manual mode and missing cron traffic cannot leave jobs half-done.
+		$use_background = ! $bulk_reindex && ! empty( $settings['enable_background'] ) && $page_count > $threshold;
 
 		if ( $use_background ) {
-			$this->schedule_page_indexing( $attachment_id );
+			$this->process_page_batch( $attachment_id );
+			$this->sync_page_indexing = $previous_sync;
 			return true;
 		}
 
@@ -217,16 +296,37 @@ class PDF_Indexer {
 		for ( $i = 0; $i < $max_loops; $i++ ) {
 			$status = get_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', true );
 			if ( 'completed' === $status ) {
+				$this->sync_page_indexing = $previous_sync;
 				return true;
 			}
 			if ( 'failed' === $status ) {
+				$this->sync_page_indexing = $previous_sync;
 				return false;
 			}
 
 			$this->process_page_batch( $attachment_id );
 		}
 
-		return 'completed' === get_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', true );
+		$status = get_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', true );
+		if ( 'completed' === $status ) {
+			$this->sync_page_indexing = $previous_sync;
+			return true;
+		}
+
+		if ( 'failed' === $status ) {
+			$this->sync_page_indexing = $previous_sync;
+			return false;
+		}
+
+		// Could not finish every page in this request — queue the rest so the UI shows Scheduled, not Not indexed.
+		if ( Database::indexing_job_in_flight( $attachment_id ) ) {
+			$this->schedule_page_indexing( $attachment_id );
+			$this->sync_page_indexing = $previous_sync;
+			return true;
+		}
+
+		$this->sync_page_indexing = $previous_sync;
+		return false;
 	}
 
 	/**
@@ -300,6 +400,104 @@ class PDF_Indexer {
 	}
 
 	/**
+	 * Whether a PDF should be queued for background indexing during Re-index All (avoid blocking on huge files).
+	 *
+	 * @since 1.2.2
+	 * @param int   $filesize File size in bytes.
+	 * @param array $settings Plugin settings.
+	 * @return bool
+	 */
+	private function should_queue_bulk_pdf_for_background( $filesize, $settings ) {
+		$filesize = absint( $filesize );
+		// 5 MB — heavy PDFs are parsed on a background request, not in the bulk re-index loop.
+		$queue_at = 5 * 1024 * 1024;
+
+		/**
+		 * Filter the file-size threshold (bytes) above which Re-index All queues a PDF for background indexing.
+		 *
+		 * @since 1.2.2
+		 * @param int $queue_at_bytes Default 5242880 (5 MB).
+		 */
+		$queue_at = (int) apply_filters( 'webequipe_pdf_search_bulk_queue_filesize', $queue_at );
+
+		if ( $filesize > $queue_at ) {
+			return true;
+		}
+
+		$max_file = isset( $settings['max_file_size'] ) ? absint( $settings['max_file_size'] ) : 0;
+		if ( $max_file > 0 && $filesize > (int) ( $max_file * 0.8 ) ) {
+			return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Queue a PDF for background page indexing without parsing the full file during Re-index All.
+	 *
+	 * @since 1.2.2
+	 * @param int    $attachment_id Attachment post ID.
+	 * @param string $file_path     Absolute path to the PDF.
+	 * @return bool
+	 */
+	public function queue_pdf_for_background_indexing( $attachment_id, $file_path = '' ) {
+		$attachment_id = absint( $attachment_id );
+		if ( ! $attachment_id ) {
+			return false;
+		}
+
+		if ( '' === $file_path ) {
+			$file_path = get_attached_file( $attachment_id );
+		}
+
+		if ( ! $file_path || ! file_exists( $file_path ) ) {
+			$this->fail_index( $attachment_id, __( 'PDF file not found on server.', 'webequipe-pdf-search' ) );
+			return false;
+		}
+
+		wp_clear_scheduled_hook( 'webequipe_pdf_search_index_pages', array( $attachment_id ) );
+
+		Database::delete_legacy_pdf( $attachment_id );
+		Database::delete_pages_for_post( $attachment_id );
+		delete_post_meta( $attachment_id, self::META_INDEX_CURSOR );
+		delete_post_meta( $attachment_id, self::META_INDEX_PAGE_COUNT );
+		Database::clear_index_error( $attachment_id );
+		Database::clear_index_warning( $attachment_id );
+
+		$title    = get_the_title( $attachment_id );
+		$filename = basename( $file_path );
+		$filesize = filesize( $file_path );
+
+		Database::upsert_file(
+			array(
+				'post_id'       => $attachment_id,
+				'pdf_title'     => $title,
+				'pdf_url'       => wp_get_attachment_url( $attachment_id ),
+				'pdf_filename'  => $filename,
+				'pdf_filesize'  => $filesize,
+				'page_count'    => 0,
+				'pages_indexed' => 0,
+				'index_status'  => 'pending',
+				'error_message' => '',
+			)
+		);
+
+		Database::log_activity_start(
+			$attachment_id,
+			array(
+				'pdf_title'    => $title,
+				'pdf_filename' => $filename,
+				'pdf_filesize' => $filesize,
+				'page_count'   => 0,
+			)
+		);
+
+		$this->schedule_page_indexing( $attachment_id );
+
+		return true;
+	}
+
+	/**
 	 * Schedule WP-Cron to continue page indexing.
 	 *
 	 * @since 1.2.0
@@ -311,6 +509,30 @@ class PDF_Indexer {
 			wp_schedule_single_event( time() + 1, 'webequipe_pdf_search_index_pages', array( $attachment_id ) );
 		}
 		update_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', 'scheduled' );
+
+		if ( ! ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) ) {
+			spawn_cron();
+		}
+	}
+
+	/**
+	 * Run the next page batch for stalled jobs (no cron event queued).
+	 *
+	 * @since 1.2.2
+	 * @param int $limit Maximum number of attachments to resume.
+	 * @return int Number of attachments processed.
+	 */
+	public function resume_stalled_jobs( $limit = 3 ) {
+		$limit   = max( 1, min( 10, (int) $limit ) );
+		$post_ids = Database::get_stalled_indexing_post_ids( $limit );
+		$resumed  = 0;
+
+		foreach ( $post_ids as $post_id ) {
+			$this->process_page_batch( $post_id );
+			++$resumed;
+		}
+
+		return $resumed;
 	}
 
 	/**
@@ -393,7 +615,7 @@ class PDF_Indexer {
 				return;
 			}
 
-			if ( ! empty( $settings['enable_background'] ) ) {
+			if ( ! empty( $settings['enable_background'] ) && ! $this->sync_page_indexing ) {
 				$this->schedule_page_indexing( $attachment_id );
 			}
 		} catch ( \Exception $e ) {
@@ -495,50 +717,51 @@ class PDF_Indexer {
 	 * Re-index all PDFs
 	 *
 	 * @since 1.0.0
-	 * @param int $offset Offset for batch processing.
-	 * @param int $limit Number of PDFs to process.
+	 * @param int  $offset       Offset for batch processing.
+	 * @param int  $limit        Number of PDFs to process (Re-index All uses 1).
+	 * @param bool $pending_only When true, only PDFs not yet fully indexed.
 	 * @return array Results array with success count and errors
 	 */
-	public function reindex_all( $offset = 0, $limit = 10 ) {
+	public function reindex_all( $offset = 0, $limit = 10, $pending_only = false ) {
 		$results = array(
-			'success' => 0,
-			'failed'  => 0,
-			'errors'  => array(),
+			'success'          => 0,
+			'failed'           => 0,
+			'queued'           => 0,
+			'errors'           => array(),
+			'batch_count'      => 0,
+			'total_pdfs'       => 0,
+			'has_more'         => false,
+			'current_post_id'  => 0,
+			'remaining_not_indexed' => 0,
 		);
 
-		$attachments = get_posts(
-			array(
-				'post_type'      => 'attachment',
-				'post_mime_type' => 'application/pdf',
-				'post_status'    => 'inherit',
-				'fields'         => 'ids',
-				'posts_per_page' => $limit,
-				'offset'         => $offset,
-				'orderby'        => 'ID',
-				'order'          => 'ASC',
-				'no_found_rows'  => true,
-			)
-		);
+		$offset = max( 0, absint( $offset ) );
+		// One PDF per admin request avoids timeouts that skip the rest of a multi-file batch.
+		$limit = 1;
 
-		foreach ( $attachments as $attachment_id ) {
-			if ( get_post_meta( $attachment_id, '_webequipe_pdf_search_excluded', true ) ) {
-				continue;
-			}
+		$all_ids = Database::get_reindexable_pdf_attachment_ids( $pending_only );
+		$total   = count( $all_ids );
+		$slice   = array_slice( $all_ids, $offset, $limit );
 
-			$status = get_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', true );
-			if ( in_array( $status, array( 'scheduled', 'processing' ), true ) ) {
-				$this->process_page_batch( $attachment_id );
-				$status = get_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', true );
-			}
+		$results['batch_count']           = count( $slice );
+		$results['total_pdfs']            = $total;
+		$results['has_more'] = ( $offset + count( $slice ) ) < $total;
 
-			if ( in_array( $status, array( 'scheduled', 'processing' ), true ) ) {
-				++$results['success'];
-				continue;
-			}
+		foreach ( $slice as $attachment_id ) {
+			$results['current_post_id'] = $attachment_id;
 
-			$success = $this->index_pdf( $attachment_id );
+			$success = $this->index_pdf(
+				$attachment_id,
+				array(
+					'bulk_reindex' => true,
+				)
+			);
 			if ( $success ) {
 				++$results['success'];
+				$status = get_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', true );
+				if ( in_array( $status, array( 'scheduled', 'processing' ), true ) ) {
+					++$results['queued'];
+				}
 			} else {
 				++$results['failed'];
 				$error = get_post_meta( $attachment_id, '_webequipe_pdf_index_error', true );
@@ -547,6 +770,8 @@ class PDF_Indexer {
 				}
 			}
 		}
+
+		$results['remaining_not_indexed'] = Database::count_reindex_pending_pdfs();
 
 		return $results;
 	}

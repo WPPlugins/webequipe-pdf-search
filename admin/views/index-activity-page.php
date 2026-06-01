@@ -19,14 +19,10 @@ $webequipe_pdf_manage_url = admin_url( 'admin.php?page=webequipe-pdf-search-mana
 		<div class="webequipe-pdf-activity-header-text">
 			<h1><?php esc_html_e( 'WebEquipe PDF Search — Index Activity', 'webequipe-pdf-search' ); ?></h1>
 			<p class="webequipe-pdf-activity-subtitle">
-				<?php esc_html_e( 'Each row is one indexing run. Re-indexing the same PDF creates a new entry with its own status and timestamps.', 'webequipe-pdf-search' ); ?>
+				<?php esc_html_e( 'Each row is one indexing run. Status for the current run matches Manage PDFs (Processing, Scheduled, Stalled). Older runs keep their final status (Completed, Failed, Cancelled).', 'webequipe-pdf-search' ); ?>
 			</p>
 		</div>
 		<div class="webequipe-pdf-activity-header-actions">
-			<button type="button" id="webequipe-pdf-activity-reindex-all" class="button button-primary">
-				<span class="dashicons dashicons-update" aria-hidden="true"></span>
-				<span><?php esc_html_e( 'Re-Index All PDFs', 'webequipe-pdf-search' ); ?></span>
-			</button>
 			<a href="<?php echo esc_url( $webequipe_pdf_manage_url ); ?>" class="button button-secondary">
 				<?php esc_html_e( 'Manage PDFs', 'webequipe-pdf-search' ); ?>
 			</a>
@@ -58,8 +54,8 @@ $webequipe_pdf_manage_url = admin_url( 'admin.php?page=webequipe-pdf-search-mana
 		</div>
 		<div class="webequipe-pdf-activity-stat-card">
 			<span class="webequipe-pdf-activity-stat-value" id="activity-stat-processing">—</span>
-			<span class="webequipe-pdf-activity-stat-label"><?php esc_html_e( 'Processing', 'webequipe-pdf-search' ); ?></span>
-			<span class="webequipe-pdf-activity-stat-hint"><?php esc_html_e( 'Currently running', 'webequipe-pdf-search' ); ?></span>
+			<span class="webequipe-pdf-activity-stat-label"><?php esc_html_e( 'In progress', 'webequipe-pdf-search' ); ?></span>
+			<span class="webequipe-pdf-activity-stat-hint"><?php esc_html_e( 'Same count as Manage PDFs', 'webequipe-pdf-search' ); ?></span>
 		</div>
 		<div class="webequipe-pdf-activity-stat-card">
 			<span class="webequipe-pdf-activity-stat-value" id="activity-stat-failed">—</span>
@@ -84,8 +80,9 @@ $webequipe_pdf_manage_url = admin_url( 'admin.php?page=webequipe-pdf-search-mana
 				<select id="webequipe-pdf-activity-status-filter" class="webequipe-pdf-activity-select">
 					<option value="all"><?php esc_html_e( 'All statuses', 'webequipe-pdf-search' ); ?></option>
 					<option value="completed"><?php esc_html_e( 'Completed', 'webequipe-pdf-search' ); ?></option>
-					<option value="processing"><?php esc_html_e( 'Processing', 'webequipe-pdf-search' ); ?></option>
-					<option value="pending"><?php esc_html_e( 'Pending', 'webequipe-pdf-search' ); ?></option>
+					<option value="processing"><?php esc_html_e( 'In progress (Processing / Scheduled / Stalled)', 'webequipe-pdf-search' ); ?></option>
+					<option value="scheduled"><?php esc_html_e( 'Scheduled', 'webequipe-pdf-search' ); ?></option>
+					<option value="stalled"><?php esc_html_e( 'Stalled', 'webequipe-pdf-search' ); ?></option>
 					<option value="failed"><?php esc_html_e( 'Failed', 'webequipe-pdf-search' ); ?></option>
 					<option value="cancelled"><?php esc_html_e( 'Cancelled', 'webequipe-pdf-search' ); ?></option>
 				</select>
@@ -102,9 +99,15 @@ $webequipe_pdf_manage_url = admin_url( 'admin.php?page=webequipe-pdf-search-mana
 					placeholder="<?php esc_attr_e( 'Search file name or Media ID...', 'webequipe-pdf-search' ); ?>"
 				>
 			</div>
-			<button type="button" id="webequipe-pdf-activity-export" class="button button-secondary">
-				<?php esc_html_e( 'Export Log', 'webequipe-pdf-search' ); ?>
-			</button>
+			<div class="webequipe-pdf-activity-toolbar-actions">
+				<button type="button" id="webequipe-pdf-activity-refresh" class="button button-secondary">
+					<span class="dashicons dashicons-update" aria-hidden="true"></span>
+					<span><?php esc_html_e( 'Refresh', 'webequipe-pdf-search' ); ?></span>
+				</button>
+				<button type="button" id="webequipe-pdf-activity-export" class="button button-secondary">
+					<?php esc_html_e( 'Export Log', 'webequipe-pdf-search' ); ?>
+				</button>
+			</div>
 		</div>
 
 		<div class="webequipe-pdf-activity-loading" id="webequipe-pdf-activity-loading" style="display: none;">
