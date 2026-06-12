@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WebEquipe PDF Search
  * Description: Indexes PDF files and integrates their content into WordPress search results
- * Version: 1.2.3
+ * Version: 2.0.0
  * Author: WebEquipe
  * Plugin URI: https://webequipe.com/pdf-search/
  * Author URI: https://webequipe.com
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Current plugin version.
  */
-define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '1.2.3' );
+define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '2.0.0' );
 
 /**
  * Plugin directory path.
@@ -35,6 +35,50 @@ define( 'WEBEQUIPE_PDF_SEARCH_DIR', plugin_dir_path( __FILE__ ) );
  * Plugin directory URL.
  */
 define( 'WEBEQUIPE_PDF_SEARCH_URL', plugin_dir_url( __FILE__ ) );
+
+if ( ! function_exists( 'webequipe_pdf_search_fs' ) ) {
+	/**
+	 * Freemius SDK accessor.
+	 *
+	 * @return \Freemius
+	 */
+	function webequipe_pdf_search_fs() {
+		global $webequipe_pdf_search_fs;
+
+		if ( ! isset( $webequipe_pdf_search_fs ) ) {
+			// Include Freemius SDK before init (Composer autoload runs later in run()).
+			if ( ! function_exists( 'fs_dynamic_init' ) ) {
+				require_once WEBEQUIPE_PDF_SEARCH_DIR . 'vendor/freemius/wordpress-sdk/start.php';
+			}
+
+			$webequipe_pdf_search_fs = fs_dynamic_init(
+				array(
+					'id'                  => '28551',
+					'slug'                => 'webequipe-pdf-search',
+					'premium_slug'        => 'webequipe-pdf-search-pro',
+					'type'                => 'plugin',
+					'public_key'          => 'pk_935a93cb7f6cf575c0f5aa0012b98',
+					'is_premium'          => false,
+					'has_premium_version' => true,
+					'has_addons'          => false,
+					'has_paid_plans'      => true,
+					'anonymous_mode'      => true,
+					'menu'                => array(
+						'slug'    => 'webequipe-pdf-search',
+						'contact' => false,
+						'support' => false,
+						'pricing' => true,
+					),
+				)
+			);
+		}
+
+		return $webequipe_pdf_search_fs;
+	}
+
+	webequipe_pdf_search_fs();
+	do_action( 'webequipe_pdf_search_fs_loaded' );
+}
 
 /**
  * The code that runs during plugin activation.

@@ -126,8 +126,8 @@ class Admin_Settings {
 
 		add_submenu_page(
 			'webequipe-pdf-search',
-			__( 'Upgrade to PDF Search Pro', 'webequipe-pdf-search' ),
-			__( 'Upgrade to', 'webequipe-pdf-search' ),
+			__( 'PDF Search Pro Features', 'webequipe-pdf-search' ),
+			__( 'Features', 'webequipe-pdf-search' ),
 			'manage_options',
 			'webequipe-pdf-search-upgrade',
 			array( $this, 'render_upgrade_page' )
@@ -135,7 +135,7 @@ class Admin_Settings {
 	}
 
 	/**
-	 * Add Pro badge styling to the Upgrade submenu label.
+	 * Append highlighted Pro badge to the Features submenu label.
 	 *
 	 * @since 1.2.2
 	 * @return void
@@ -232,7 +232,7 @@ class Admin_Settings {
 	}
 
 	/**
-	 * Render Upgrade to Pro page.
+	 * Render Pro Features page.
 	 *
 	 * @since 1.2.2
 	 * @return void
@@ -816,7 +816,7 @@ class Admin_Settings {
 	 */
 	public function render_default_pdf_visibility_upsell( $args = array() ) {
 		unset( $args );
-		$upgrade_url = admin_url( 'admin.php?page=webequipe-pdf-search-upgrade' );
+		$upgrade_url = Pro_Launch_Banner::get_admin_pricing_url();
 		?>
 		<div class="webequipe-pdf-settings-pro-upsell-control">
 			<label class="webequipe-pdf-settings-checkbox-control webequipe-pdf-settings-checkbox-control--disabled">
@@ -844,7 +844,7 @@ class Admin_Settings {
 		unset( $args );
 		$settings     = Database::get_settings();
 		$selected     = ! empty( $settings['enable_indexing'] ) ? 'native' : 'manual';
-		$upgrade_url  = admin_url( 'admin.php?page=webequipe-pdf-search-upgrade' );
+		$upgrade_url  = Pro_Launch_Banner::get_admin_pricing_url();
 		$option_name  = 'webequipe_pdf_search_settings[indexing_method]';
 
 		$native_option = array(
@@ -920,7 +920,7 @@ class Admin_Settings {
 	 *
 	 * @since 1.2.2
 	 * @param array  $option      Card title and description.
-	 * @param string $upgrade_url Admin Upgrade to Pro URL.
+	 * @param string $upgrade_url Admin Freemius pricing URL.
 	 * @param bool   $recommended Whether to show the Recommended badge.
 	 * @return void
 	 */
@@ -1118,7 +1118,7 @@ class Admin_Settings {
 				'ajaxUrl'              => admin_url( 'admin-ajax.php' ),
 				'nonce'                => wp_create_nonce( 'webequipe_pdf_search_nonce' ),
 				'dismissProBannerNonce' => wp_create_nonce( 'webequipe_dismiss_pro_banner' ),
-				'upgradeUrl'           => admin_url( 'admin.php?page=webequipe-pdf-search-upgrade' ),
+				'upgradeUrl'           => Pro_Launch_Banner::get_admin_pricing_url(),
 				'strings' => array(
 					'confirmReindexAll'    => __( 'Re-index every PDF in your media library now? This runs regardless of Manual Only mode. Excluded PDFs are skipped. Keep this page open until progress finishes.', 'webequipe-pdf-search' ),
 					'confirmClear'         => __( 'Are you sure you want to clear the entire index? This cannot be undone.', 'webequipe-pdf-search' ),
@@ -2167,17 +2167,12 @@ class Admin_Settings {
 	 * @return array Modified plugin action links
 	 */
 	public function add_plugin_action_links( $links ) {
-		$upgrade_link = sprintf(
-			'<a href="%s">%s</a>',
-			esc_url( admin_url( 'admin.php?page=webequipe-pdf-search-upgrade' ) ),
-			esc_html__( 'Upgrade to Pro', 'webequipe-pdf-search' )
-		);
 		$settings_link = sprintf(
 			'<a href="%s">%s</a>',
 			esc_url( admin_url( 'admin.php?page=webequipe-pdf-search-settings' ) ),
 			esc_html__( 'Settings', 'webequipe-pdf-search' )
 		);
-		array_unshift( $links, $upgrade_link, $settings_link );
+		array_unshift( $links, $settings_link );
 		return $links;
 	}
 

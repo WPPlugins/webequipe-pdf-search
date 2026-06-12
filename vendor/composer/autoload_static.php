@@ -4,10 +4,11 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit0244d584cff05ea216f52ea71585bc0d
+class ComposerStaticInit3694be98eea19f390939b5033db4de46
 {
     public static $files = array (
         '0e6d7bf4a5811bfa5cf40c5ccd6fae6a' => __DIR__ . '/..' . '/symfony/polyfill-mbstring/bootstrap.php',
+        '8d50dc88e56bace65e1e72f6017983ed' => __DIR__ . '/..' . '/freemius/wordpress-sdk/start.php',
     );
 
     public static $prefixLengthsPsr4 = array (
@@ -96,10 +97,10 @@ class ComposerStaticInit0244d584cff05ea216f52ea71585bc0d
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit0244d584cff05ea216f52ea71585bc0d::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit0244d584cff05ea216f52ea71585bc0d::$prefixDirsPsr4;
-            $loader->prefixesPsr0 = ComposerStaticInit0244d584cff05ea216f52ea71585bc0d::$prefixesPsr0;
-            $loader->classMap = ComposerStaticInit0244d584cff05ea216f52ea71585bc0d::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit3694be98eea19f390939b5033db4de46::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit3694be98eea19f390939b5033db4de46::$prefixDirsPsr4;
+            $loader->prefixesPsr0 = ComposerStaticInit3694be98eea19f390939b5033db4de46::$prefixesPsr0;
+            $loader->classMap = ComposerStaticInit3694be98eea19f390939b5033db4de46::$classMap;
 
         }, null, ClassLoader::class);
     }

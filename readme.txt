@@ -1,9 +1,9 @@
 === WebEquipe PDF Search ===
 Contributors: webequipe, bdsarwar
-Tags: pdf search, pdf, document search, full text search, ocr
+Tags: pdf search ocr, wordpress pdf ocr, pdf search plugin, pdf
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 1.2.3
+Stable tag: 2.0.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -224,6 +224,10 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 
 == Changelog ==
 
+= 2.0.0 =
+* Added: **Features** admin page (Pro badge in menu) with Free/Starter/Pro/Agency comparison table and **How OCR works** explainer.
+* Changed: Upgrade CTAs in wp-admin use Freemius pricing; Pro launch banner still links to webequipe.com for plan details.
+
 = 1.2.3 =
 * Version bump for 1.2.3 release.
 
@@ -282,6 +286,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 2.0.0 =
+Major release: Freemius in-dashboard upgrades and a new Pro Features comparison page. Recommended update.
 
 = 1.2.3 =
 Maintenance release. Recommended update.
