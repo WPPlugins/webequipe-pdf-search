@@ -948,12 +948,101 @@ class Database {
 	}
 
 	/**
+	 * Untranslated (English source) image-only error message.
+	 *
+	 * Stored in the database as the canonical value so it can be re-translated to
+	 * the active locale on display. Must match the literal in
+	 * {@see self::get_image_only_error_message()} so it resolves through gettext.
+	 *
+	 * @since 2.0.1
+	 * @return string
+	 */
+	public static function get_image_only_error_message_source() {
+		return 'This PDF could not be indexed because it does not contain extractable text. Please upload a text-based PDF. Image-based PDFs cannot be parsed for search.';
+	}
+
+	/**
 	 * Replace legacy image-only error copy (pre-1.2.0 OCR wording) with current message.
 	 *
 	 * @since 1.2.0
 	 * @param string $message Stored error message.
 	 * @return string
 	 */
+	/**
+	 * Whether a stored error string is the image-only failure (any wording/locale).
+	 *
+	 * Detects the current English source, the active-locale translation, and the
+	 * legacy pre-1.2.0 OCR wording so the message can be re-translated on display
+	 * instead of returning the language-frozen copy persisted at index time.
+	 *
+	 * @since 2.0.1
+	 * @param string $message Stored error message.
+	 * @return bool
+	 */
+	private static function is_image_only_error_text( $message ) {
+		$lower = strtolower( trim( (string) $message ) );
+		if ( '' === $lower ) {
+			return false;
+		}
+
+		// Current copy in the active locale (handles same-locale stored text).
+		if ( $lower === strtolower( self::get_image_only_error_message() ) ) {
+			return true;
+		}
+
+		// English source string, regardless of the active locale.
+		if ( $lower === strtolower( self::get_image_only_error_message_source() ) ) {
+			return true;
+		}
+
+		// Distinctive substrings: current + legacy English wording and the
+		// bundled translations (fr_FR, de_DE, nl_NL, sv_SE) so copies frozen in
+		// a non-English locale are still recognised and re-translated on display.
+		$markers = array(
+			'does not contain extractable text',
+			'image-based pdfs cannot be parsed',
+			'no searchable text could be extracted',
+			'appears to be image-only',
+			'image-only',
+			'use ocr',
+			'ne contient pas de texte extractible',
+			'keinen extrahierbaren text enthält',
+			'geen extraheerbare tekst bevat',
+			'innehåller extraherbar text',
+		);
+		foreach ( $markers as $marker ) {
+			if ( false !== strpos( $lower, $marker ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Re-translate a stored error message into the active locale for display.
+	 *
+	 * Stored error text may have been frozen in a different locale at index time.
+	 * Known canonical messages (image-only) are re-rendered live; other messages
+	 * are returned unchanged.
+	 *
+	 * @since 2.0.1
+	 * @param string $message Stored error message.
+	 * @return string
+	 */
+	public static function localize_error_message( $message ) {
+		$message = (string) $message;
+		if ( '' === $message ) {
+			return '';
+		}
+
+		if ( self::is_image_only_error_text( $message ) ) {
+			return self::get_image_only_error_message();
+		}
+
+		return $message;
+	}
+
 	private static function normalize_legacy_image_only_error( $message ) {
 		$message = trim( (string) $message );
 		if ( '' === $message ) {
@@ -1087,7 +1176,7 @@ class Database {
 			return;
 		}
 
-		$message = self::get_image_only_error_message();
+		$message = self::get_image_only_error_message_source();
 		self::delete_pages_for_post( $post_id );
 		self::set_index_error( $post_id, $message );
 		self::upsert_file(
@@ -1121,6 +1210,11 @@ class Database {
 
 		$meta_error = get_post_meta( $post_id, '_webequipe_pdf_index_error', true );
 		if ( is_string( $meta_error ) && '' !== $meta_error ) {
+			// Render the image-only failure live in the current locale rather than the
+			// language-frozen copy stored at index time (keeps the DB value canonical).
+			if ( self::is_image_only_error_text( $meta_error ) ) {
+				return self::get_image_only_error_message();
+			}
 			$normalized = self::normalize_legacy_image_only_error( $meta_error );
 			if ( $normalized !== $meta_error ) {
 				self::sync_index_error_message( $post_id, $normalized );
@@ -1131,6 +1225,9 @@ class Database {
 		$file = self::get_indexed_file( $post_id );
 		if ( $file && 'failed' === $file->index_status && ! empty( $file->error_message ) ) {
 			$file_error = (string) $file->error_message;
+			if ( self::is_image_only_error_text( $file_error ) ) {
+				return self::get_image_only_error_message();
+			}
 			$normalized   = self::normalize_legacy_image_only_error( $file_error );
 			self::sync_index_error_message( $post_id, $normalized );
 			return $normalized;
@@ -2110,7 +2207,7 @@ class Database {
 		$activity_records    = self::get_activity_records();
 		foreach ( $activity_records as $record ) {
 			if ( 'failed' === $record['index_status'] && ! empty( $record['error_message'] ) ) {
-				$last_failed_message = $record['error_message'];
+				$last_failed_message = self::localize_error_message( $record['error_message'] );
 				break;
 			}
 		}
@@ -2645,7 +2742,7 @@ class Database {
 				'index_status'    => sanitize_key( $record['index_status'] ),
 				'display_status'  => sanitize_key( $display_status ),
 				'is_current_run'  => $activity_id && $activity_id === $active_id,
-				'error_message'   => sanitize_text_field( $record['error_message'] ),
+				'error_message'   => sanitize_text_field( self::localize_error_message( $record['error_message'] ) ),
 				'started_at'      => sanitize_text_field( $record['started_at'] ),
 				'completed_at'    => ! empty( $record['completed_at'] ) ? sanitize_text_field( $record['completed_at'] ) : '',
 				'display_date'    => sanitize_text_field( $display_date ),

@@ -1,9 +1,9 @@
 === WebEquipe PDF Search ===
 Contributors: webequipe, bdsarwar
-Tags: pdf search ocr, wordpress pdf ocr, pdf search plugin, pdf
+Tags: pdf, ocr, pdf search, multilingual, pdf scan
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -13,6 +13,8 @@ Search inside your PDF documents. Index text-based PDFs in WordPress search. Pro
 == Description ==
 
 **WebEquipe PDF Search** indexes your PDF files and makes their text fully searchable. When visitors search your site, they see instant results from both your posts/pages and the content hidden inside your PDFs. Search returns one clean result per PDF with a smart excerpt from the best-matching page.
+
+The plugin interface is available in English, French, German, Dutch, and Swedish, loading automatically to match your WordPress language.
 
 Looking for **Optical Character Recognition (OCR)** for scanned documents? While the free version indexes standard text-based PDFs, **WebEquipe PDF Search Pro** brings advanced Cloud OCR capabilities directly to WordPress, allowing you to index and search scanned image PDFs, historical archives, and photo-only documents seamlessly.
 
@@ -65,6 +67,7 @@ Full details and shortcode options: **PDF Search → Help**.
 * **Search display** – Configure icons, meta, previews, and excerpts in settings.
 * **Shortcode** – Add a PDF-only search form with `[webequipe_pdf_search_form]` (see **PDF Search → Help**).
 * **Background processing** – Large PDFs above the page threshold are indexed page-by-page in the background to avoid timeouts.
+* **Multilingual interface** – Admin and front-end text is translated into French, German, Dutch, and Swedish, loaded automatically based on your WordPress language setting.
 
 = Pro Version — OCR, Private Search & Analytics =
 
@@ -185,6 +188,10 @@ They cannot be indexed because the plugin cannot read their content without the 
 
 Yes. Each sub-site inside the network maintains its own separate index database.
 
+= What languages is the plugin available in? =
+
+The plugin interface is translated into English (default), French (fr_FR), German (de_DE), Dutch (nl_NL), and Swedish (sv_SE). Translations load automatically based on your site language (Settings -> General -> Site Language) or your per-user admin language. Help-page documentation currently remains in English.
+
 == Troubleshooting ==
 
 = PDFs not appearing in search =
@@ -223,6 +230,12 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 8. Shortcode – copy the [webequipe_pdf_search_form] shortcode with custom attributes and embed a PDF-only search form anywhere on your site.
 
 == Changelog ==
+
+= 2.0.1 =
+* Added: Translations for French (fr_FR), German (de_DE), Dutch (nl_NL), and Swedish (sv_SE) covering admin settings, notices, errors, search forms, buttons, and status messages.
+* Added: Bundled translations now load for self-hosted/Pro installs via `load_plugin_textdomain()` on `init` (WordPress 6.7+ safe); JavaScript strings localized through `wp_localize_script()`.
+* Fixed: Indexing error messages (e.g. image-only PDF errors) now display in the active site/admin language on the Dashboard "Needs Attention" panel, Manage PDFs, and Index Activity, instead of the language frozen in the database at index time.
+* Changed: New indexing failures store a canonical English source message so the text can be re-translated on display in any language.
 
 = 2.0.0 =
 * Added: **Features** admin page (Pro badge in menu) with Free/Starter/Pro/Agency comparison table and **How OCR works** explainer.
@@ -286,6 +299,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 2.0.1 =
+Adds French, German, Dutch, and Swedish translations and fixes indexing error messages so they display in your site language. Recommended update.
 
 = 2.0.0 =
 Major release: Freemius in-dashboard upgrades and a new Pro Features comparison page. Recommended update.

@@ -1199,6 +1199,10 @@ class Admin_Settings {
 					/* translators: %s: formatted date/time. */
 					'lastScanned'          => __( 'Last scanned: %s', 'webequipe-pdf-search' ),
 					'lastScannedPending'   => __( 'Scanning library…', 'webequipe-pdf-search' ),
+					/* translators: %s: formatted date/time. */
+					'lastUpdated'          => __( 'Last updated: %s', 'webequipe-pdf-search' ),
+					/* translators: 1: first record number, 2: last record number, 3: total records. */
+					'paginationSummary'    => __( '%1$d–%2$d of %3$d', 'webequipe-pdf-search' ),
 				),
 				'dateFormat' => get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),
 			)

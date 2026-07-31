@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WebEquipe PDF Search
  * Description: Indexes PDF files and integrates their content into WordPress search results
- * Version: 2.0.0
+ * Version: 2.0.1
  * Author: WebEquipe
  * Plugin URI: https://webequipe.com/pdf-search/
  * Author URI: https://webequipe.com
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Current plugin version.
  */
-define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '2.0.0' );
+define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '2.0.1' );
 
 /**
  * Plugin directory path.
@@ -239,6 +239,20 @@ function webequipe_pdf_search_run() {
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-public-display.php';
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-search-template.php';
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-pro-launch-banner.php';
+
+	// Load translations on init (WP 6.7+ safe). WordPress.org auto-loads translations,
+	// but the Pro/self-hosted (Freemius) build needs this to load bundled .mo files.
+	add_action(
+		'init',
+		function () {
+			// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Required so the self-hosted/Pro (Freemius) build loads bundled translations; redundant but harmless on WordPress.org.
+			load_plugin_textdomain(
+				'webequipe-pdf-search',
+				false,
+				dirname( plugin_basename( __FILE__ ) ) . '/languages'
+			);
+		}
+	);
 
 	// Avada: define fusion_get_post_content_excerpt before the theme loads so we can return
 	// our full HTML block for PDF results instead of Avada stripping/trimming it to plain text.

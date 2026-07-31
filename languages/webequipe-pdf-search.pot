@@ -1,35 +1,2719 @@
-# Copyright (C) 2024 WebEquipe
-# This file is distributed under the same license as the WebEquipe PDF Search plugin.
+# Copyright (C) 2026 WebEquipe
+# This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
 "Project-Id-Version: WebEquipe PDF Search 2.0.0\n"
-"Report-Msgid-Bugs-To: https://webequipe.com\n"
-"POT-Creation-Date: 2024-12-13 18:00+0000\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webequipe-pdf-search\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"PO-Revision-Date: 2024-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
-"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Poedit-KeywordsList: __;_e;_x;_ex;_n;_nx;esc_attr__;esc_attr_e;esc_attr_x;esc_html__;esc_html_e;esc_html_x\n"
-"X-Poedit-Basepath: ..\n"
-"X-Poedit-SearchPath-0: .\n"
-"X-Poedit-SearchPathExcluded-0: vendor\n"
-"X-Poedit-SearchPathExcluded-1: node_modules\n"
+"POT-Creation-Date: 2026-06-19T06:38:12+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: webequipe-pdf-search\n"
 
-# NOTE: This POT file is a template. 
-# To generate a complete POT file with all translatable strings, use:
-# wp i18n make-pot . languages/webequipe-pdf-search.pot --domain=webequipe-pdf-search
-# OR
-# xgettext --language=PHP --from-code=UTF-8 --keyword=__ --keyword=_e --keyword=esc_html__ --keyword=esc_html_e --output=languages/webequipe-pdf-search.pot --domain=webequipe-pdf-search *.php includes/*.php admin/**/*.php public/**/*.php
-
-# Plugin Name
+#. Plugin Name of the plugin
+#: webequipe-pdf-search.php
+#: admin/views/dashboard-page.php:80
+#: includes/class-admin-settings.php:73
 msgid "WebEquipe PDF Search"
 msgstr ""
 
-# Plugin Description
+#. Plugin URI of the plugin
+#: webequipe-pdf-search.php
+msgid "https://webequipe.com/pdf-search/"
+msgstr ""
+
+#. Description of the plugin
+#: webequipe-pdf-search.php
 msgid "Indexes PDF files and integrates their content into WordPress search results"
 msgstr ""
 
+#. Author of the plugin
+#: webequipe-pdf-search.php
+msgid "WebEquipe"
+msgstr ""
+
+#. Author URI of the plugin
+#: webequipe-pdf-search.php
+msgid "https://webequipe.com"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:18
+#: includes/class-admin-settings.php:1140
+msgid "Error:"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:24
+msgid "Warning:"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:30
+msgid "Pages:"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:40
+msgid "File Size:"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:44
+msgid "Indexed Date:"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:49
+msgid "Text Preview:"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:58
+msgid "Status:"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:62
+#: admin/views/help-page.php:183
+#: includes/class-admin-settings.php:1141
+#: includes/class-admin-settings.php:1576
+#: includes/class-admin-settings.php:1866
+msgid "Error"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:63
+#: includes/class-admin-settings.php:1867
+msgid "View error details and suggestions"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:65
+#: includes/class-admin-settings.php:1167
+#: includes/class-admin-settings.php:1869
+msgid "Retry"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:69
+#: admin/views/help-page.php:178
+#: admin/views/manage-page.php:62
+#: admin/views/manage-page.php:85
+#: includes/class-admin-settings.php:1161
+#: includes/class-admin-settings.php:1873
+msgid "Excluded"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:70
+msgid "Include this PDF to make it eligible for indexing, then click Index."
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:72
+#: includes/class-admin-settings.php:1166
+#: includes/class-admin-settings.php:1875
+msgid "Include"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:76
+#: admin/views/dashboard-page.php:212
+#: admin/views/help-page.php:168
+#: admin/views/manage-page.php:54
+#: admin/views/manage-page.php:82
+#: includes/class-admin-settings.php:1160
+#: includes/class-admin-settings.php:1574
+#: includes/class-admin-settings.php:1880
+msgid "Indexed"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:78
+#: includes/class-admin-settings.php:1159
+#: includes/class-admin-settings.php:1882
+msgid "View partial index details"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:81
+#: admin/views/help-page.php:201
+#: includes/class-admin-settings.php:1164
+#: includes/class-admin-settings.php:1886
+msgid "Unindex"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:82
+#: admin/views/attachment-meta-box.php:93
+#: admin/views/help-page.php:194
+#: admin/views/help-page.php:202
+#: includes/class-admin-settings.php:1165
+#: includes/class-admin-settings.php:1887
+#: includes/class-admin-settings.php:1898
+msgid "Exclude"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:86
+#: includes/class-admin-settings.php:1129
+#: includes/class-admin-settings.php:1891
+msgid "Processing..."
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:88
+#: admin/views/index-activity-page.php:84
+#: includes/class-admin-settings.php:1130
+#: includes/class-admin-settings.php:1891
+msgid "Scheduled"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:90
+#: admin/views/help-page.php:173
+#: admin/views/manage-page.php:58
+#: admin/views/manage-page.php:84
+#: includes/class-admin-settings.php:1162
+#: includes/class-admin-settings.php:1895
+msgid "Not Indexed"
+msgstr ""
+
+#: admin/views/attachment-meta-box.php:92
+#: admin/views/help-page.php:193
+#: admin/views/help-page.php:209
+#: includes/class-admin-settings.php:1163
+#: includes/class-admin-settings.php:1897
+msgid "Index"
+msgstr ""
+
+#. translators: %s: human-readable time difference.
+#: admin/views/dashboard-page.php:44
+#, php-format
+msgid "%s ago"
+msgstr ""
+
+#: admin/views/dashboard-page.php:57
+#: includes/class-admin-settings.php:1190
+msgid "completed"
+msgstr ""
+
+#: admin/views/dashboard-page.php:58
+#: includes/class-admin-settings.php:1191
+msgid "processing"
+msgstr ""
+
+#: admin/views/dashboard-page.php:59
+#: includes/class-admin-settings.php:1192
+msgid "pending"
+msgstr ""
+
+#: admin/views/dashboard-page.php:60
+#: includes/class-admin-settings.php:1193
+msgid "failed"
+msgstr ""
+
+#: admin/views/dashboard-page.php:61
+#: includes/class-admin-settings.php:1194
+msgid "cancelled"
+msgstr ""
+
+#: admin/views/dashboard-page.php:82
+msgid "Manage PDF indexing, search health, and recent activity from one place."
+msgstr ""
+
+#: admin/views/dashboard-page.php:87
+#: admin/views/dashboard-page.php:354
+#: includes/class-admin-settings.php:94
+#: includes/class-admin-settings.php:2177
+msgid "Settings"
+msgstr ""
+
+#: admin/views/dashboard-page.php:90
+#: includes/class-admin-settings.php:121
+msgid "Help"
+msgstr ""
+
+#. translators: %s: formatted date/time.
+#: admin/views/dashboard-page.php:105
+#, php-format
+msgid "Last index: %s"
+msgstr ""
+
+#. translators: %d: number of indexed PDF documents.
+#: admin/views/dashboard-page.php:120
+#, php-format
+msgid "%d PDF indexed"
+msgid_plural "%d PDFs indexed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/views/dashboard-page.php:126
+msgid "No documents indexed yet."
+msgstr ""
+
+#: admin/views/dashboard-page.php:130
+msgid "Indexing On"
+msgstr ""
+
+#: admin/views/dashboard-page.php:130
+msgid "Indexing Off"
+msgstr ""
+
+#: admin/views/dashboard-page.php:133
+msgid "Cron Running"
+msgstr ""
+
+#: admin/views/dashboard-page.php:133
+msgid "Cron Idle"
+msgstr ""
+
+#. translators: %d: number of failed documents.
+#: admin/views/dashboard-page.php:140
+#, php-format
+msgid "%d Failed Document"
+msgid_plural "%d Failed Documents"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/views/dashboard-page.php:154
+msgid "Indexed PDFs"
+msgstr ""
+
+#: admin/views/dashboard-page.php:155
+msgid "Completed documents"
+msgstr ""
+
+#: admin/views/dashboard-page.php:159
+msgid "Pages Indexed"
+msgstr ""
+
+#: admin/views/dashboard-page.php:160
+msgid "Across your PDF library"
+msgstr ""
+
+#: admin/views/dashboard-page.php:164
+msgid "Index Coverage"
+msgstr ""
+
+#. translators: 1: indexed count, 2: library count.
+#: admin/views/dashboard-page.php:169
+#, php-format
+msgid "%1$d of %2$d library PDFs indexed"
+msgstr ""
+
+#: admin/views/dashboard-page.php:178
+msgid "Search Health"
+msgstr ""
+
+#. translators: %d: number of documents needing attention.
+#: admin/views/dashboard-page.php:184
+#, php-format
+msgid "%d document needs attention"
+msgid_plural "%d documents need attention"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/views/dashboard-page.php:188
+msgid "All clear"
+msgstr ""
+
+#: admin/views/dashboard-page.php:199
+msgid "Recent Index Activity"
+msgstr ""
+
+#: admin/views/dashboard-page.php:201
+msgid "View All History"
+msgstr ""
+
+#: admin/views/dashboard-page.php:209
+#: admin/views/manage-page.php:123
+#: includes/class-admin-settings.php:1570
+msgid "Document"
+msgstr ""
+
+#: admin/views/dashboard-page.php:210
+#: admin/views/index-activity-page.php:124
+#: admin/views/manage-page.php:127
+#: includes/class-admin-settings.php:1573
+msgid "Status"
+msgstr ""
+
+#: admin/views/dashboard-page.php:211
+#: admin/views/index-activity-page.php:123
+#: admin/views/manage-page.php:124
+#: includes/class-admin-settings.php:1572
+msgid "Pages"
+msgstr ""
+
+#: admin/views/dashboard-page.php:213
+#: admin/views/index-activity-page.php:126
+msgid "Action"
+msgstr ""
+
+#. translators: %d: attachment ID.
+#: admin/views/dashboard-page.php:228
+#, php-format
+msgid "Media ID: %d"
+msgstr ""
+
+#: admin/views/dashboard-page.php:243
+#: includes/class-admin-settings.php:1182
+msgid "View"
+msgstr ""
+
+#: admin/views/dashboard-page.php:251
+msgid "No indexing activity yet. Upload a PDF or run Re-index All to get started."
+msgstr ""
+
+#: admin/views/dashboard-page.php:256
+msgid "Search Shortcode"
+msgstr ""
+
+#: admin/views/dashboard-page.php:258
+msgid "Main Shortcode"
+msgstr ""
+
+#: admin/views/dashboard-page.php:262
+#: admin/views/dashboard-page.php:271
+msgid "Copy"
+msgstr ""
+
+#: admin/views/dashboard-page.php:267
+msgid "Full Customization Example"
+msgstr ""
+
+#: admin/views/dashboard-page.php:277
+msgid "View all shortcode options"
+msgstr ""
+
+#: admin/views/dashboard-page.php:285
+msgid "System Health"
+msgstr ""
+
+#: admin/views/dashboard-page.php:288
+msgid "Search Engine"
+msgstr ""
+
+#: admin/views/dashboard-page.php:290
+#: admin/views/dashboard-page.php:296
+#: admin/views/dashboard-page.php:302
+msgid "Enabled"
+msgstr ""
+
+#: admin/views/dashboard-page.php:290
+#: admin/views/dashboard-page.php:296
+#: admin/views/dashboard-page.php:302
+msgid "Disabled"
+msgstr ""
+
+#: admin/views/dashboard-page.php:294
+msgid "Indexing"
+msgstr ""
+
+#: admin/views/dashboard-page.php:300
+msgid "Background Indexing"
+msgstr ""
+
+#: admin/views/dashboard-page.php:306
+msgid "Index Queue"
+msgstr ""
+
+#. translators: %d: number of jobs in queue.
+#: admin/views/dashboard-page.php:312
+#, php-format
+msgid "%d processing"
+msgid_plural "%d processing"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/views/dashboard-page.php:316
+msgid "Empty"
+msgstr ""
+
+#: admin/views/dashboard-page.php:326
+msgid "Needs Attention"
+msgstr ""
+
+#. translators: %d: number of failed documents.
+#: admin/views/dashboard-page.php:331
+#, php-format
+msgid "%d failed document in your library."
+msgid_plural "%d failed documents in your library."
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/views/dashboard-page.php:341
+#: admin/views/dashboard-page.php:351
+#: admin/views/index-activity-page.php:27
+#: includes/class-admin-settings.php:103
+msgid "Manage PDFs"
+msgstr ""
+
+#: admin/views/dashboard-page.php:348
+msgid "Quick Actions"
+msgstr ""
+
+#: admin/views/dashboard-page.php:357
+#: admin/views/settings-page.php:31
+msgid "Documentation"
+msgstr ""
+
+#: admin/views/dashboard-page.php:360
+#: admin/views/index-activity-page.php:70
+#: admin/views/manage-page.php:23
+#: includes/class-admin-settings.php:112
+msgid "Index Activity"
+msgstr ""
+
+#: admin/views/dashboard-page.php:363
+msgid "Re-index All"
+msgstr ""
+
+#: admin/views/dashboard-page.php:366
+#: admin/views/help-page.php:146
+msgid "Clear Index"
+msgstr ""
+
+#: admin/views/help-page.php:16
+msgid "WebEquipe PDF Search - Help & Documentation"
+msgstr ""
+
+#: admin/views/help-page.php:21
+msgid "What is This Plugin?"
+msgstr ""
+
+#: admin/views/help-page.php:22
+msgid "WebEquipe PDF Search makes your PDF files searchable on your WordPress website. When visitors search your site, they can find content inside your PDF documents, not just your regular pages and posts."
+msgstr ""
+
+#: admin/views/help-page.php:23
+msgid "For example, if you have a PDF manual that mentions \"WordPress\", visitors searching for \"WordPress\" will find that PDF in the search results."
+msgstr ""
+
+#: admin/views/help-page.php:27
+msgid "Getting Started"
+msgstr ""
+
+#: admin/views/help-page.php:28
+msgid "The plugin works automatically once activated. Here's what you need to know:"
+msgstr ""
+
+#: admin/views/help-page.php:30
+msgid "Step 1: Configure Settings"
+msgstr ""
+
+#: admin/views/help-page.php:31
+msgid "Go to Settings → PDF Search to review and adjust the plugin settings. Most default settings work well for most websites, but you can customize:"
+msgstr ""
+
+#: admin/views/help-page.php:33
+msgid "Maximum file size for PDFs to index"
+msgstr ""
+
+#: admin/views/help-page.php:34
+msgid "How PDF results appear in search results"
+msgstr ""
+
+#: admin/views/help-page.php:35
+msgid "Whether to process large PDFs in the background"
+msgstr ""
+
+#: admin/views/help-page.php:38
+msgid "Step 2: Index Your Existing PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:39
+msgid "If you already have PDFs in your media library, click the \"Re-index All PDFs\" button in Settings → PDF Search. This will make all your existing PDFs searchable."
+msgstr ""
+
+#: admin/views/help-page.php:40
+#: admin/views/help-page.php:211
+msgid "Note:"
+msgstr ""
+
+#: admin/views/help-page.php:40
+msgid "New PDFs you upload will be automatically indexed, so you only need to do this once for existing files."
+msgstr ""
+
+#: admin/views/help-page.php:42
+msgid "Step 3: Test It Out"
+msgstr ""
+
+#: admin/views/help-page.php:43
+msgid "Try searching your website for a word or phrase that you know appears in one of your PDFs. You should see the PDF appear in the search results!"
+msgstr ""
+
+#: admin/views/help-page.php:47
+msgid "Understanding the Settings"
+msgstr ""
+
+#: admin/views/help-page.php:48
+msgid "Go to Settings → PDF Search to configure how the plugin works. Here's what each setting does:"
+msgstr ""
+
+#: admin/views/help-page.php:50
+#: includes/class-admin-settings.php:678
+msgid "General Settings"
+msgstr ""
+
+#: admin/views/help-page.php:52
+msgid "Enable PDF Indexing"
+msgstr ""
+
+#: admin/views/help-page.php:53
+msgid "When checked, PDFs will be automatically indexed when you upload them to your media library. We recommend keeping this enabled unless you want to manually control which PDFs get indexed."
+msgstr ""
+
+#: admin/views/help-page.php:55
+#: includes/class-admin-settings.php:276
+msgid "Enable Search Integration"
+msgstr ""
+
+#: admin/views/help-page.php:56
+msgid "When checked, PDFs will appear in your website's search results. If you uncheck this, PDFs will still be indexed but won't show up when visitors search your site. We recommend keeping this enabled."
+msgstr ""
+
+#: admin/views/help-page.php:58
+#: includes/class-admin-settings.php:317
+msgid "Maximum File Size"
+msgstr ""
+
+#: admin/views/help-page.php:59
+msgid "This is the largest PDF file size (in bytes) that the plugin will try to index. The default is 50MB (52,428,800 bytes). If you have very large PDFs, you can increase this number. However, very large files may take a long time to process."
+msgstr ""
+
+#: admin/views/help-page.php:60
+#: admin/views/help-page.php:157
+#: admin/views/help-page.php:230
+#: admin/views/help-page.php:240
+msgid "Tip:"
+msgstr ""
+
+#: admin/views/help-page.php:60
+msgid "1 MB = 1,048,576 bytes. So 50 MB = 52,428,800 bytes."
+msgstr ""
+
+#: admin/views/help-page.php:62
+#: includes/class-admin-settings.php:411
+msgid "Search Result Excerpt Length"
+msgstr ""
+
+#: admin/views/help-page.php:63
+msgid "This controls how much text from the PDF is shown in search results. The default is 200 characters. You can increase this to show more context, or decrease it to show less. This is just for display purposes - the full PDF content is still searchable."
+msgstr ""
+
+#: admin/views/help-page.php:65
+msgid "Indexing Options"
+msgstr ""
+
+#: admin/views/help-page.php:67
+#: includes/class-admin-settings.php:301
+msgid "Batch Size"
+msgstr ""
+
+#: admin/views/help-page.php:68
+msgid "When you click \"Re-index All PDFs\", the plugin processes PDFs in batches. This setting controls how many PDFs are processed in each admin request. The default is 10. If you have a powerful server, you can increase this number to process PDFs faster. If you experience timeouts or errors, try reducing this number."
+msgstr ""
+
+#: admin/views/help-page.php:69
+msgid "If Re-index All stops after about 30 seconds no matter what Processing Timeout is set to, lower Batch Size (for example to 1–3) and see Processing Timeout under Advanced Settings below. That usually means your host enforces a PHP or web-server time limit on each request."
+msgstr ""
+
+#: admin/views/help-page.php:71
+#: includes/class-admin-settings.php:350
+msgid "Pages Per Batch"
+msgstr ""
+
+#: admin/views/help-page.php:72
+msgid "When indexing large PDFs page by page, this is how many pages are processed in each background or cron step. The default is 5. Lower this value if indexing stops early or times out; raise it only on fast servers with higher PHP time limits."
+msgstr ""
+
+#: admin/views/help-page.php:74
+#: includes/class-admin-settings.php:366
+msgid "Page Index Threshold"
+msgstr ""
+
+#: admin/views/help-page.php:75
+msgid "PDFs with more pages than this number use background page-by-page indexing instead of indexing the whole file in one step. The default is 50. Large manuals or catalogs benefit from background mode; small PDFs are indexed immediately."
+msgstr ""
+
+#: admin/views/help-page.php:77
+#: includes/class-admin-settings.php:382
+msgid "Max Page Content Length"
+msgstr ""
+
+#: admin/views/help-page.php:78
+msgid "Maximum characters stored per page in the search index. The default is 0 (unlimited per page). Set a limit only if you need to control database size. After changing this value, re-index affected PDFs so the new limit applies."
+msgstr ""
+
+#: admin/views/help-page.php:80
+msgid "Text-based and image-based PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:81
+msgid "Only text-based PDFs can be indexed and searched. Image-based PDFs (for example, scanned documents saved as pictures) do not contain extractable text and cannot be parsed. The plugin marks them as Error with guidance to upload a text-based PDF instead."
+msgstr ""
+
+#: admin/views/help-page.php:82
+msgid "If a PDF has both text-based pages and image-based pages, indexing succeeds and search covers the text-based pages only. You will see an Indexed status with a warning that lists how many pages could not be parsed."
+msgstr ""
+
+#: admin/views/help-page.php:84
+msgid "Search Display Options"
+msgstr ""
+
+#: admin/views/help-page.php:85
+msgid "These settings control how PDF results appear in your search results:"
+msgstr ""
+
+#: admin/views/help-page.php:87
+msgid "Show PDF Icon"
+msgstr ""
+
+#: admin/views/help-page.php:88
+msgid "When checked, a PDF icon will appear next to PDF results in search results. This helps visitors identify which results are PDF files. We recommend keeping this enabled."
+msgstr ""
+
+#: admin/views/help-page.php:90
+msgid "Show File Size"
+msgstr ""
+
+#: admin/views/help-page.php:91
+msgid "When checked, the file size (like \"2.5 MB\") will be shown in search results. This helps visitors know how large the PDF is before downloading it."
+msgstr ""
+
+#: admin/views/help-page.php:93
+msgid "Show Number of Pages"
+msgstr ""
+
+#: admin/views/help-page.php:94
+msgid "When checked, the number of pages (like \"42\") will be shown in search results. This helps visitors know how long the document is."
+msgstr ""
+
+#: admin/views/help-page.php:96
+msgid "Show Last Updated Date"
+msgstr ""
+
+#: admin/views/help-page.php:97
+msgid "When checked, the last updated date for the PDF will be shown in search results."
+msgstr ""
+
+#: admin/views/help-page.php:99
+msgid "Show PDF Preview"
+msgstr ""
+
+#: admin/views/help-page.php:100
+msgid "When checked, a PDF thumbnail preview will be shown under the meta line in search results (if WordPress has generated a preview image)."
+msgstr ""
+
+#: admin/views/help-page.php:101
+msgid "Some themes (e.g. Avada Classic) use their own search results layout and may still show a featured image. When this option is unchecked, the plugin adds the body class webequipe-pdf-preview-off on the search page and includes CSS to hide the theme’s post card image for PDF results. If the image still appears, add custom CSS in your theme (e.g. Avada → Theme Options → Custom CSS) targeting your theme’s post card image when body has class webequipe-pdf-preview-off."
+msgstr ""
+
+#: admin/views/help-page.php:103
+msgid "Customizing the Search Results List"
+msgstr ""
+
+#: admin/views/help-page.php:104
+msgid "You can control what appears in each PDF search result by using the \"Search Display Options\" settings (icon, file size, number of pages, last updated date, and preview)."
+msgstr ""
+
+#: admin/views/help-page.php:106
+msgid "Default Layout"
+msgstr ""
+
+#: admin/views/help-page.php:107
+msgid "Each PDF result: title (with icon), then meta line (e.g. Author, Size, Page, Date), then optional preview and summary."
+msgstr ""
+
+#: admin/views/help-page.php:109
+msgid "Styling with CSS"
+msgstr ""
+
+#: admin/views/help-page.php:110
+msgid "To match your theme, add overrides in Appearance → Customize → Additional CSS. For the full list of CSS classes (form and results), see the shortcode section below."
+msgstr ""
+
+#: admin/views/help-page.php:112
+#: includes/class-admin-settings.php:708
+msgid "Advanced Settings"
+msgstr ""
+
+#: admin/views/help-page.php:113
+msgid "These settings are for advanced users. Most websites work fine with the default values:"
+msgstr ""
+
+#: admin/views/help-page.php:115
+msgid "Enable Debug Logging"
+msgstr ""
+
+#: admin/views/help-page.php:116
+msgid "When enabled, the plugin will log detailed information about indexing and search operations. This is useful for troubleshooting problems. Only enable this if you're experiencing issues or if a support person asks you to enable it."
+msgstr ""
+
+#: admin/views/help-page.php:118
+#: includes/class-admin-settings.php:533
+msgid "Memory Limit"
+msgstr ""
+
+#: admin/views/help-page.php:119
+msgid "This controls how much server memory (RAM) the plugin can use when processing PDFs. The default is 256M (256 megabytes). Only change this if you're experiencing memory errors or if you have very large PDFs. Most users should leave this at the default."
+msgstr ""
+
+#: admin/views/help-page.php:121
+#: includes/class-admin-settings.php:334
+msgid "Processing Timeout"
+msgstr ""
+
+#: admin/views/help-page.php:122
+msgid "This setting tells PHP how much time to allow for each indexing step (per PDF or per page batch). The default is 60 seconds. The plugin requests extra time using PHP’s set_time_limit() when your host allows it."
+msgstr ""
+
+#: admin/views/help-page.php:123
+msgid "Important:"
+msgstr ""
+
+#: admin/views/help-page.php:123
+msgid "This is not a guaranteed timer inside the plugin. It cannot override hard limits set by your hosting company, such as PHP max_execution_time, disabled set_time_limit, PHP-FPM request limits, or web server/proxy timeouts."
+msgstr ""
+
+#: admin/views/help-page.php:124
+msgid "Why does indexing stop at about 30 seconds? Many hosts default PHP to 30 seconds or disable set_time_limit. In that case, raising Processing Timeout in the plugin has no effect—the server still stops the script at ~30 seconds."
+msgstr ""
+
+#: admin/views/help-page.php:125
+msgid "What to try if indexing stops early:"
+msgstr ""
+
+#: admin/views/help-page.php:127
+msgid "Lower Batch Size (Indexing Options) so each Re-index request does less work."
+msgstr ""
+
+#: admin/views/help-page.php:128
+msgid "Lower Pages Per Batch so each background step indexes fewer pages."
+msgstr ""
+
+#: admin/views/help-page.php:129
+msgid "Keep Enable Background Processing on for large PDFs; on production sites, use a real server cron job so WordPress cron runs reliably."
+msgstr ""
+
+#: admin/views/help-page.php:130
+msgid "Ask your host to increase max_execution_time and to allow set_time_limit (not listed in disable_functions)."
+msgstr ""
+
+#: admin/views/help-page.php:132
+msgid "Tip: Re-index a single PDF. If it still fails at about 30 seconds, the limit is almost certainly on the server, not this plugin setting."
+msgstr ""
+
+#: admin/views/help-page.php:134
+msgid "Enable Background Processing"
+msgstr ""
+
+#: admin/views/help-page.php:135
+msgid "When enabled, large PDFs are processed in the background instead of blocking the browser—large files over 10MB on upload, and PDFs with more pages than Page Index Threshold during re-index. We recommend keeping this enabled."
+msgstr ""
+
+#: admin/views/help-page.php:137
+#: includes/class-admin-settings.php:560
+msgid "Delete Data on Uninstall"
+msgstr ""
+
+#: admin/views/help-page.php:138
+msgid "When checked, all plugin data (including the PDF index) will be deleted when you uninstall the plugin. If unchecked, the data will remain in your database even after uninstalling. We recommend leaving this unchecked unless you're sure you want to permanently delete all PDF search data."
+msgstr ""
+
+#: admin/views/help-page.php:140
+#: admin/views/manage-page.php:100
+msgid "Bulk Actions"
+msgstr ""
+
+#: admin/views/help-page.php:141
+msgid "At the bottom of the settings page, you'll find bulk action buttons:"
+msgstr ""
+
+#: admin/views/help-page.php:143
+#: admin/views/manage-page.php:32
+msgid "Re-index All PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:144
+msgid "Indexes all PDFs in your media library (skips Excluded). Use after first install or to refresh the index. See Managing Your PDFs below for details."
+msgstr ""
+
+#: admin/views/help-page.php:147
+msgid "Removes all PDFs from the search index. You must run \"Re-index All PDFs\" afterward to rebuild. This cannot be undone."
+msgstr ""
+
+#: admin/views/help-page.php:149
+msgid "Manage PDFs Section"
+msgstr ""
+
+#: admin/views/help-page.php:150
+msgid "In the \"Manage PDFs\" section, you can scan your media library to see all PDFs and manage them individually or in bulk. After clicking \"Scan PDFs\", you'll see a list with the following bulk actions:"
+msgstr ""
+
+#: admin/views/help-page.php:152
+#: admin/views/manage-page.php:101
+msgid "Index Selected PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:152
+#: admin/views/help-page.php:221
+msgid "Index all selected PDFs that are not excluded. Excluded PDFs will be skipped automatically."
+msgstr ""
+
+#: admin/views/help-page.php:153
+#: admin/views/manage-page.php:102
+msgid "Unindex Selected PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:153
+#: admin/views/help-page.php:222
+msgid "Remove all selected PDFs from the search index (does not exclude them)."
+msgstr ""
+
+#: admin/views/help-page.php:154
+#: admin/views/manage-page.php:103
+msgid "Include Selected PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:154
+msgid "Clear the exclusion flag from selected PDFs, making them eligible for indexing. This does not index them - use \"Index Selected PDFs\" after including them."
+msgstr ""
+
+#: admin/views/help-page.php:155
+#: admin/views/manage-page.php:104
+msgid "Exclude Selected PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:155
+#: admin/views/help-page.php:224
+msgid "Permanently exclude all selected PDFs from indexing. They will be skipped even when using \"Re-index All PDFs\"."
+msgstr ""
+
+#: admin/views/help-page.php:157
+msgid "You can filter the PDF list by status (Indexed, Not Indexed, Excluded, Errors) and search by PDF name to quickly find the PDFs you want to manage."
+msgstr ""
+
+#: admin/views/help-page.php:161
+msgid "Managing Your PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:162
+msgid "You can see and manage which PDFs are indexed by going to Media → Library. A new column called \"Search Indexed\" shows the status of each PDF."
+msgstr ""
+
+#: admin/views/help-page.php:164
+msgid "Understanding the Status Icons"
+msgstr ""
+
+#: admin/views/help-page.php:169
+msgid "- This PDF is searchable. Visitors can find it when searching your site."
+msgstr ""
+
+#: admin/views/help-page.php:174
+msgid "- This PDF hasn't been indexed yet. It won't appear in search results."
+msgstr ""
+
+#: admin/views/help-page.php:179
+msgid "- This PDF is excluded from indexing. It will never be indexed, even when you click \"Re-index All PDFs\"."
+msgstr ""
+
+#: admin/views/help-page.php:184
+msgid "- Something went wrong while trying to index this PDF. Hover over the icon to see the error message."
+msgstr ""
+
+#: admin/views/help-page.php:188
+msgid "What Can You Do With Each PDF?"
+msgstr ""
+
+#: admin/views/help-page.php:191
+msgid "If a PDF is \"Not Indexed\":"
+msgstr ""
+
+#: admin/views/help-page.php:193
+msgid "Click this to make this specific PDF searchable right now."
+msgstr ""
+
+#: admin/views/help-page.php:194
+msgid "Click this if you never want this PDF to be searchable. This is useful for private documents, drafts, or files you don't want visitors to find."
+msgstr ""
+
+#: admin/views/help-page.php:199
+msgid "If a PDF is \"Indexed\":"
+msgstr ""
+
+#: admin/views/help-page.php:201
+msgid "Click this to remove this PDF from search results temporarily. You can add it back later by clicking \"Re-index All PDFs\" or by clicking \"Index\" on this specific file."
+msgstr ""
+
+#: admin/views/help-page.php:202
+msgid "Click this if you never want this PDF to be searchable. Even if you click \"Re-index All PDFs\", this PDF will be skipped."
+msgstr ""
+
+#: admin/views/help-page.php:207
+msgid "If a PDF is \"Excluded\":"
+msgstr ""
+
+#: admin/views/help-page.php:209
+msgid "Click this to remove the exclusion and make this PDF searchable immediately. This will clear the exclusion flag and index the PDF in one step."
+msgstr ""
+
+#: admin/views/help-page.php:211
+msgid "Excluded PDFs will be skipped when using bulk \"Index PDFs\" actions. To include excluded PDFs in bulk operations, first use \"Include PDFs\" to clear the exclusion, then use \"Index PDFs\" to index them."
+msgstr ""
+
+#: admin/views/help-page.php:214
+msgid "Bulk Actions - Managing Multiple PDFs at Once"
+msgstr ""
+
+#: admin/views/help-page.php:215
+msgid "If you need to manage many PDFs at once, you can use bulk actions in the Media Library:"
+msgstr ""
+
+#: admin/views/help-page.php:217
+msgid "Go to Media → Library"
+msgstr ""
+
+#: admin/views/help-page.php:218
+msgid "Select multiple PDFs by checking the boxes next to the files you want to manage"
+msgstr ""
+
+#: admin/views/help-page.php:219
+msgid "In the \"Bulk Actions\" dropdown at the top of the list, choose one of these options:"
+msgstr ""
+
+#: admin/views/help-page.php:221
+#: includes/class-admin-settings.php:1955
+msgid "Index PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:222
+#: includes/class-admin-settings.php:1956
+msgid "Unindex PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:223
+#: includes/class-admin-settings.php:1957
+msgid "Include PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:223
+msgid "Clear the exclusion flag from selected PDFs, making them eligible for indexing. This does not index them - use \"Index PDFs\" after including them."
+msgstr ""
+
+#: admin/views/help-page.php:224
+#: includes/class-admin-settings.php:1958
+msgid "Exclude PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:227
+msgid "Click the \"Apply\" button"
+msgstr ""
+
+#: admin/views/help-page.php:229
+msgid "After processing, you'll see a message showing how many PDFs were processed, how many failed, and how many were skipped (if any were not PDF files or were excluded)."
+msgstr ""
+
+#: admin/views/help-page.php:230
+msgid "Bulk actions only work on PDF files. If you select non-PDF files, they will be skipped automatically."
+msgstr ""
+
+#: admin/views/help-page.php:231
+msgid "Working with Excluded PDFs:"
+msgstr ""
+
+#: admin/views/help-page.php:231
+msgid "If you want to include and index previously excluded PDFs, use a two-step process: First, select the excluded PDFs and choose \"Include PDFs\" to clear the exclusion flag. Then, select the same PDFs again and choose \"Index PDFs\" to index them."
+msgstr ""
+
+#: admin/views/help-page.php:233
+msgid "Re-indexing All PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:234
+msgid "The \"Re-index All PDFs\" button in Settings → PDF Search will:"
+msgstr ""
+
+#: admin/views/help-page.php:236
+msgid "Index all PDFs that are not currently indexed"
+msgstr ""
+
+#: admin/views/help-page.php:237
+msgid "Re-index PDFs that were previously indexed (useful if you updated the PDF file)"
+msgstr ""
+
+#: admin/views/help-page.php:238
+msgid "Skip any PDFs you've marked as \"Excluded\""
+msgstr ""
+
+#: admin/views/help-page.php:240
+msgid "If you update a PDF file, you should re-index it so the search results reflect the new content. You can either click \"Re-index All PDFs\" or just click \"Index\" on that specific PDF in the Media Library."
+msgstr ""
+
+#: admin/views/help-page.php:244
+msgid "Adding a PDF Search Form to Your Pages"
+msgstr ""
+
+#: admin/views/help-page.php:245
+msgid "You can add a dedicated PDF search form anywhere on your website using a shortcode. This is useful if you want visitors to search specifically for PDFs."
+msgstr ""
+
+#: admin/views/help-page.php:247
+msgid "Basic Usage"
+msgstr ""
+
+#: admin/views/help-page.php:248
+msgid "Simply add this shortcode to any page, post, or widget:"
+msgstr ""
+
+#: admin/views/help-page.php:251
+msgid "All Available Parameters"
+msgstr ""
+
+#: admin/views/help-page.php:252
+msgid "You can customize the search form by adding options to the shortcode:"
+msgstr ""
+
+#: admin/views/help-page.php:256
+msgid "Parameter"
+msgstr ""
+
+#: admin/views/help-page.php:257
+msgid "Default"
+msgstr ""
+
+#: admin/views/help-page.php:258
+msgid "Description"
+msgstr ""
+
+#: admin/views/help-page.php:264
+#: includes/class-public-display.php:372
+msgid "Search PDFs..."
+msgstr ""
+
+#: admin/views/help-page.php:265
+msgid "Placeholder text shown in the search input field"
+msgstr ""
+
+#: admin/views/help-page.php:269
+#: includes/class-public-display.php:373
+msgid "Search"
+msgstr ""
+
+#: admin/views/help-page.php:270
+msgid "Text displayed on the search button"
+msgstr ""
+
+#: admin/views/help-page.php:274
+msgid "all"
+msgstr ""
+
+#: admin/views/help-page.php:275
+msgid "Set to \"pdf_only\" to search only PDFs, or \"all\" to search all content including PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:280
+msgid "Number of results to show per page"
+msgstr ""
+
+#: admin/views/help-page.php:284
+msgid "(empty)"
+msgstr ""
+
+#: admin/views/help-page.php:285
+msgid "Additional CSS classes for custom styling (separate multiple classes with spaces)"
+msgstr ""
+
+#: admin/views/help-page.php:290
+msgid "Examples"
+msgstr ""
+
+#: admin/views/help-page.php:292
+msgid "Example 1: Basic Customization"
+msgstr ""
+
+#: admin/views/help-page.php:294
+msgid "Custom placeholder and button text."
+msgstr ""
+
+#: admin/views/help-page.php:296
+msgid "Example 2: PDF-Only Search"
+msgstr ""
+
+#: admin/views/help-page.php:298
+msgid "This form will only search PDF files, not regular pages or posts."
+msgstr ""
+
+#: admin/views/help-page.php:300
+msgid "Example 3: Custom Results Per Page"
+msgstr ""
+
+#: admin/views/help-page.php:302
+msgid "Shows 5 results per page instead of the default 10."
+msgstr ""
+
+#: admin/views/help-page.php:304
+msgid "Example 4: With Custom CSS Classes"
+msgstr ""
+
+#: admin/views/help-page.php:306
+msgid "Adds custom CSS classes for styling specific instances of the search form."
+msgstr ""
+
+#: admin/views/help-page.php:308
+msgid "Example 5: Full Customization"
+msgstr ""
+
+#: admin/views/help-page.php:310
+msgid "Combines all customization options."
+msgstr ""
+
+#: admin/views/help-page.php:312
+msgid "Customizing the Appearance (Styling)"
+msgstr ""
+
+#: admin/views/help-page.php:313
+msgid "Add custom CSS in Appearance → Customize → Additional CSS. Use the classes below to style the form and results."
+msgstr ""
+
+#: admin/views/help-page.php:315
+msgid "Available CSS Classes"
+msgstr ""
+
+#: admin/views/help-page.php:316
+msgid "Override these in Additional CSS to match your theme. All use the webequipe-pdf- prefix."
+msgstr ""
+
+#: admin/views/help-page.php:318
+msgid "Form container"
+msgstr ""
+
+#: admin/views/help-page.php:319
+msgid "Form element"
+msgstr ""
+
+#: admin/views/help-page.php:320
+msgid "Search input field"
+msgstr ""
+
+#: admin/views/help-page.php:321
+msgid "Submit button"
+msgstr ""
+
+#: admin/views/help-page.php:322
+msgid "Each result item"
+msgstr ""
+
+#: admin/views/help-page.php:323
+msgid "Meta + preview + excerpt box"
+msgstr ""
+
+#: admin/views/help-page.php:324
+msgid "Title and icon line"
+msgstr ""
+
+#: admin/views/help-page.php:325
+msgid "Meta line (Author, Size, Page, Date)"
+msgstr ""
+
+#: admin/views/help-page.php:326
+msgid "Preview thumbnail"
+msgstr ""
+
+#: admin/views/help-page.php:327
+msgid "Summary text"
+msgstr ""
+
+#: admin/views/help-page.php:330
+msgid "Example: Form styling"
+msgstr ""
+
+#: admin/views/help-page.php:331
+msgid "Add CSS in Additional CSS:"
+msgstr ""
+
+#: admin/views/help-page.php:352
+msgid "Shortcode with custom class"
+msgstr ""
+
+#: admin/views/help-page.php:353
+msgid "Add your own class via the shortcode, then style it:"
+msgstr ""
+
+#: admin/views/help-page.php:355
+msgid "Then in Additional CSS:"
+msgstr ""
+
+#: admin/views/help-page.php:359
+msgid "Quick Styling Example"
+msgstr ""
+
+#: admin/views/help-page.php:360
+msgid "Here's a complete example to make your search form look modern:"
+msgstr ""
+
+#: admin/views/help-page.php:397
+msgid "Common Questions"
+msgstr ""
+
+#: admin/views/help-page.php:399
+msgid "Why can't I find my PDFs in search results?"
+msgstr ""
+
+#: admin/views/help-page.php:400
+msgid "Here are the most common reasons:"
+msgstr ""
+
+#: admin/views/help-page.php:402
+msgid "The PDF hasn't been indexed yet. Check the Media Library - if you see \"Not Indexed\", click the \"Index\" button for that PDF."
+msgstr ""
+
+#: admin/views/help-page.php:403
+msgid "The PDF is excluded. Check if it shows \"Excluded\" in the Media Library. If so, click \"Include\" to make it eligible, then click \"Index\" to make it searchable."
+msgstr ""
+
+#: admin/views/help-page.php:404
+msgid "Search integration is disabled. Go to Settings → PDF Search and make sure \"Enable Search Integration\" is checked."
+msgstr ""
+
+#: admin/views/help-page.php:405
+msgid "The search term doesn't appear in the PDF. The plugin can only find text that actually exists in the PDF file."
+msgstr ""
+
+#: admin/views/help-page.php:408
+msgid "Why did indexing fail for some PDFs?"
+msgstr ""
+
+#: admin/views/help-page.php:409
+msgid "Some PDFs cannot be indexed:"
+msgstr ""
+
+#: admin/views/help-page.php:411
+msgid "Image-based PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:411
+msgid "If your PDF contains only images (such as a scanned document), the plugin cannot parse it for search. Upload a text-based PDF exported from the original document instead."
+msgstr ""
+
+#: admin/views/help-page.php:412
+msgid "Password-protected PDFs"
+msgstr ""
+
+#: admin/views/help-page.php:412
+msgid "The plugin cannot index PDFs that are password-protected."
+msgstr ""
+
+#: admin/views/help-page.php:413
+msgid "File too large"
+msgstr ""
+
+#: admin/views/help-page.php:413
+msgid "Very large PDFs might exceed the file size limit. You can increase this limit in Settings → PDF Search."
+msgstr ""
+
+#: admin/views/help-page.php:414
+msgid "Corrupted files"
+msgstr ""
+
+#: admin/views/help-page.php:414
+msgid "If the PDF file is damaged or corrupted, indexing will fail."
+msgstr ""
+
+#: admin/views/help-page.php:417
+msgid "How do I update a PDF that's already indexed?"
+msgstr ""
+
+#: admin/views/help-page.php:418
+msgid "If you upload a new version of a PDF file, you should re-index it so the search results show the updated content. You can:"
+msgstr ""
+
+#: admin/views/help-page.php:420
+msgid "Go to Media → Library, find the PDF, and click \"Index\""
+msgstr ""
+
+#: admin/views/help-page.php:421
+msgid "Or click \"Re-index All PDFs\" in Settings → PDF Search to update all PDFs at once"
+msgstr ""
+
+#: admin/views/help-page.php:424
+msgid "What's the difference between \"Unindex\", \"Exclude\", and \"Include\"?"
+msgstr ""
+
+#: admin/views/help-page.php:425
+msgid "Unindex:"
+msgstr ""
+
+#: admin/views/help-page.php:425
+msgid "Temporarily removes the PDF from search results. You can add it back later by clicking \"Index\" or \"Re-index All PDFs\"."
+msgstr ""
+
+#: admin/views/help-page.php:426
+msgid "Exclude:"
+msgstr ""
+
+#: admin/views/help-page.php:426
+msgid "Permanently excludes the PDF from indexing. Even if you click \"Re-index All PDFs\" or use bulk \"Index PDFs\", this PDF will be skipped. Use this for private documents or files you never want to be searchable."
+msgstr ""
+
+#: admin/views/help-page.php:427
+msgid "Include:"
+msgstr ""
+
+#: admin/views/help-page.php:427
+msgid "Clears the exclusion flag from a PDF, making it eligible for indexing again. This does not automatically index the PDF - you need to use \"Index PDFs\" after including it. Use this when you want to re-enable indexing for previously excluded PDFs."
+msgstr ""
+
+#: admin/views/help-page.php:428
+msgid "Workflow Example:"
+msgstr ""
+
+#: admin/views/help-page.php:428
+msgid "If you have 10 excluded PDFs and want to make them searchable: (1) Select all 10 PDFs and choose \"Include PDFs\" to clear their exclusion flags, (2) Select the same 10 PDFs again and choose \"Index PDFs\" to index them."
+msgstr ""
+
+#: admin/views/help-page.php:432
+msgid "Need More Help?"
+msgstr ""
+
+#: admin/views/help-page.php:433
+msgid "If you need additional assistance or have questions:"
+msgstr ""
+
+#: admin/views/help-page.php:435
+msgid "Visit our website"
+msgstr ""
+
+#: admin/views/help-page.php:436
+msgid "Get support on WordPress.org"
+msgstr ""
+
+#: admin/views/index-activity-page.php:20
+msgid "WebEquipe PDF Search — Index Activity"
+msgstr ""
+
+#: admin/views/index-activity-page.php:22
+msgid "Each row is one indexing run. Status for the current run matches Manage PDFs (Processing, Scheduled, Stalled). Older runs keep their final status (Completed, Failed, Cancelled)."
+msgstr ""
+
+#: admin/views/index-activity-page.php:42
+msgid "Total Runs"
+msgstr ""
+
+#: admin/views/index-activity-page.php:43
+msgid "Indexing runs logged"
+msgstr ""
+
+#: admin/views/index-activity-page.php:47
+msgid "Total Pages Indexed"
+msgstr ""
+
+#: admin/views/index-activity-page.php:48
+msgid "Pages from completed indexes"
+msgstr ""
+
+#: admin/views/index-activity-page.php:52
+msgid "Successful"
+msgstr ""
+
+#: admin/views/index-activity-page.php:53
+msgid "Completed jobs"
+msgstr ""
+
+#: admin/views/index-activity-page.php:57
+msgid "In progress"
+msgstr ""
+
+#: admin/views/index-activity-page.php:58
+msgid "Same count as Manage PDFs"
+msgstr ""
+
+#: admin/views/index-activity-page.php:62
+#: admin/views/index-activity-page.php:86
+#: admin/views/manage-page.php:66
+msgid "Failed"
+msgstr ""
+
+#: admin/views/index-activity-page.php:63
+msgid "Needs retry"
+msgstr ""
+
+#: admin/views/index-activity-page.php:72
+msgid "Latest indexing runs shown as a serial list. The same document may appear more than once after re-indexing."
+msgstr ""
+
+#: admin/views/index-activity-page.php:81
+msgid "All statuses"
+msgstr ""
+
+#: admin/views/index-activity-page.php:82
+#: includes/class-admin-settings.php:1138
+msgid "Completed"
+msgstr ""
+
+#: admin/views/index-activity-page.php:83
+msgid "In progress (Processing / Scheduled / Stalled)"
+msgstr ""
+
+#: admin/views/index-activity-page.php:85
+#: includes/class-admin-settings.php:1132
+msgid "Stalled"
+msgstr ""
+
+#: admin/views/index-activity-page.php:87
+msgid "Cancelled"
+msgstr ""
+
+#: admin/views/index-activity-page.php:94
+#: admin/views/manage-page.php:93
+msgid "per page"
+msgstr ""
+
+#: admin/views/index-activity-page.php:99
+msgid "Search file name or Media ID..."
+msgstr ""
+
+#: admin/views/index-activity-page.php:105
+msgid "Refresh"
+msgstr ""
+
+#: admin/views/index-activity-page.php:108
+msgid "Export Log"
+msgstr ""
+
+#: admin/views/index-activity-page.php:115
+#: includes/class-admin-settings.php:1181
+msgid "Loading activity..."
+msgstr ""
+
+#: admin/views/index-activity-page.php:121
+msgid "#"
+msgstr ""
+
+#: admin/views/index-activity-page.php:122
+msgid "Document Name"
+msgstr ""
+
+#: admin/views/index-activity-page.php:125
+#: includes/class-admin-settings.php:1575
+msgid "Updated"
+msgstr ""
+
+#: admin/views/index-activity-page.php:137
+#: includes/class-admin-settings.php:1188
+#: includes/class-public-display.php:594
+#: includes/class-public-display.php:902
+msgid "Previous"
+msgstr ""
+
+#: admin/views/index-activity-page.php:141
+#: includes/class-admin-settings.php:1189
+#: includes/class-public-display.php:595
+#: includes/class-public-display.php:903
+msgid "Next"
+msgstr ""
+
+#: admin/views/manage-page.php:20
+msgid "WebEquipe PDF Search — Manage PDFs"
+msgstr ""
+
+#: admin/views/manage-page.php:22
+msgid "Index, exclude, and bulk-manage PDFs in your media library."
+msgstr ""
+
+#: admin/views/manage-page.php:29
+#: admin/views/manage-page.php:109
+msgid "Scan PDFs"
+msgstr ""
+
+#: admin/views/manage-page.php:35
+msgid "Clear Entire Index"
+msgstr ""
+
+#: admin/views/manage-page.php:50
+msgid "Total PDFs"
+msgstr ""
+
+#: admin/views/manage-page.php:72
+msgid "PDF Library"
+msgstr ""
+
+#: admin/views/manage-page.php:79
+msgid "Search PDFs by name..."
+msgstr ""
+
+#: admin/views/manage-page.php:81
+msgid "All Statuses"
+msgstr ""
+
+#: admin/views/manage-page.php:83
+msgid "Processing"
+msgstr ""
+
+#: admin/views/manage-page.php:86
+msgid "Errors"
+msgstr ""
+
+#: admin/views/manage-page.php:97
+msgid "Select All"
+msgstr ""
+
+#: admin/views/manage-page.php:106
+msgid "Apply"
+msgstr ""
+
+#: admin/views/manage-page.php:115
+msgid "Loading PDFs..."
+msgstr ""
+
+#: admin/views/manage-page.php:125
+#: includes/class-admin-settings.php:696
+msgid "Search Visibility"
+msgstr ""
+
+#: admin/views/manage-page.php:126
+msgid "Extraction Type"
+msgstr ""
+
+#: admin/views/manage-page.php:128
+msgid "Actions"
+msgstr ""
+
+#: admin/views/manage-page.php:138
+msgid "Showing"
+msgstr ""
+
+#: admin/views/manage-page.php:138
+msgid "of"
+msgstr ""
+
+#: admin/views/manage-page.php:138
+msgid "PDFs"
+msgstr ""
+
+#: admin/views/pro-launch-banner.php:21
+msgid "Dismiss"
+msgstr ""
+
+#: admin/views/pro-launch-banner.php:22
+msgid "Dismiss Pro upgrade banner"
+msgstr ""
+
+#: admin/views/pro-launch-banner.php:30
+msgid "PDF Search Pro is available"
+msgstr ""
+
+#: admin/views/pro-launch-banner.php:33
+msgid "Add OCR for scanned PDFs, private member-only search, and an analytics dashboard."
+msgstr ""
+
+#: admin/views/pro-launch-banner.php:52
+msgid "View plans & pricing"
+msgstr ""
+
+#: admin/views/pro-launch-banner.php:55
+msgid "Separate Pro plugin. Install after purchase to replace this free version."
+msgstr ""
+
+#: admin/views/settings-page.php:21
+msgid "WebEquipe PDF Search Settings"
+msgstr ""
+
+#: admin/views/settings-page.php:23
+msgid "Configure PDF indexing, search display, and processing controls from a grouped settings page."
+msgstr ""
+
+#: admin/views/settings-page.php:28
+msgid "View Dashboard"
+msgstr ""
+
+#: admin/views/settings-page.php:44
+msgid "Save Changes"
+msgstr ""
+
+#: admin/views/upgrade-page.php:20
+msgid "OCR for Scanned PDFs"
+msgstr ""
+
+#: admin/views/upgrade-page.php:21
+msgid "Google Vision reads scanned and image-based PDFs on upload. No pre-processing or extra tools."
+msgstr ""
+
+#: admin/views/upgrade-page.php:22
+msgid "Starter, Pro & Agency"
+msgstr ""
+
+#: admin/views/upgrade-page.php:26
+msgid "Private PDF Search"
+msgstr ""
+
+#: admin/views/upgrade-page.php:27
+msgid "Keep PDFs indexed but hidden from logged-out visitors. Ideal for member-only resources."
+msgstr ""
+
+#: admin/views/upgrade-page.php:28
+#: admin/views/upgrade-page.php:34
+msgid "Pro & Agency"
+msgstr ""
+
+#: admin/views/upgrade-page.php:32
+msgid "Analytics Dashboard"
+msgstr ""
+
+#: admin/views/upgrade-page.php:33
+msgid "Top queries, zero-result searches, and most-clicked PDFs so you know what content to add."
+msgstr ""
+
+#: admin/views/upgrade-page.php:40
+msgid "Free"
+msgstr ""
+
+#: admin/views/upgrade-page.php:41
+msgid "Starter"
+msgstr ""
+
+#: admin/views/upgrade-page.php:42
+#: admin/views/upgrade-page.php:50
+msgid "Pro"
+msgstr ""
+
+#: admin/views/upgrade-page.php:43
+msgid "Agency"
+msgstr ""
+
+#: admin/views/upgrade-page.php:51
+#: includes/class-admin-settings.php:129
+msgid "PDF Search Pro Features"
+msgstr ""
+
+#: admin/views/upgrade-page.php:53
+msgid "Search inside every PDF—including scanned documents. Add private member search and analytics without leaving WordPress."
+msgstr ""
+
+#: admin/views/upgrade-page.php:57
+msgid "Upgrade now"
+msgstr ""
+
+#: admin/views/upgrade-page.php:60
+msgid "Explore Plugin"
+msgstr ""
+
+#: admin/views/upgrade-page.php:63
+msgid "Back to Dashboard"
+msgstr ""
+
+#: admin/views/upgrade-page.php:70
+msgid "What you get with Pro"
+msgstr ""
+
+#: admin/views/upgrade-page.php:84
+msgid "How OCR works"
+msgstr ""
+
+#: admin/views/upgrade-page.php:86
+msgid "With PDF Search Pro, scanned and image-based PDFs are indexed automatically—no desktop OCR software required."
+msgstr ""
+
+#: admin/views/upgrade-page.php:92
+msgid "Upload a PDF"
+msgstr ""
+
+#: admin/views/upgrade-page.php:93
+msgid "Add a PDF to the Media Library. Pro indexing runs on upload, or you can index manually from Manage PDFs."
+msgstr ""
+
+#: admin/views/upgrade-page.php:99
+msgid "Detect scanned pages"
+msgstr ""
+
+#: admin/views/upgrade-page.php:100
+msgid "Pro checks each page. Image-only or scanned pages are flagged for OCR instead of native text extraction."
+msgstr ""
+
+#: admin/views/upgrade-page.php:106
+msgid "Secure server processing"
+msgstr ""
+
+#: admin/views/upgrade-page.php:107
+msgid "Page images are sent to WebEquipe’s OCR service for processing—they are not read only in the browser."
+msgstr ""
+
+#: admin/views/upgrade-page.php:113
+msgid "Google Cloud Vision API"
+msgstr ""
+
+#: admin/views/upgrade-page.php:114
+msgid "Text is extracted from scanned and image-based content using Google Vision OCR."
+msgstr ""
+
+#: admin/views/upgrade-page.php:120
+msgid "Index & search"
+msgstr ""
+
+#: admin/views/upgrade-page.php:121
+msgid "Extracted text is stored in your WordPress index. The PDF appears in search results like any text-based document."
+msgstr ""
+
+#: admin/views/upgrade-page.php:126
+msgid "Only the page content required for OCR is transmitted to the service. Your PDF files remain in your Media Library on your site."
+msgstr ""
+
+#: admin/views/upgrade-page.php:131
+msgid "Compare all features"
+msgstr ""
+
+#: admin/views/upgrade-page.php:133
+msgid "See what each plan includes. Live pricing and checkout are on the next screen."
+msgstr ""
+
+#: admin/views/upgrade-page.php:139
+msgid "Feature"
+msgstr ""
+
+#: admin/views/upgrade-page.php:168
+msgid "How to upgrade"
+msgstr ""
+
+#: admin/views/upgrade-page.php:171
+msgid "Choose a plan"
+msgstr ""
+
+#: admin/views/upgrade-page.php:172
+msgid "Open the pricing page, compare plans, and complete checkout in your WordPress dashboard."
+msgstr ""
+
+#: admin/views/upgrade-page.php:175
+msgid "Install the Pro plugin"
+msgstr ""
+
+#: admin/views/upgrade-page.php:176
+msgid "Download the zip from your account and upload it under Plugins → Add New."
+msgstr ""
+
+#: admin/views/upgrade-page.php:179
+msgid "Activate & license"
+msgstr ""
+
+#: admin/views/upgrade-page.php:180
+msgid "Activate Pro and enter your license key. You can deactivate this free plugin afterward."
+msgstr ""
+
+#: admin/views/upgrade-page.php:185
+msgid "View plans & upgrade"
+msgstr ""
+
+#: admin/views/upgrade-page.php:188
+msgid "Your existing PDF index is kept when you switch to Pro—no need to re-index unless you change OCR or indexing settings."
+msgstr ""
+
+#: includes/class-admin-settings.php:74
+msgid "PDF Search"
+msgstr ""
+
+#: includes/class-admin-settings.php:84
+msgid "WebEquipe PDF Search - Dashboard"
+msgstr ""
+
+#: includes/class-admin-settings.php:85
+msgid "Dashboard"
+msgstr ""
+
+#: includes/class-admin-settings.php:93
+msgid "WebEquipe PDF Search - Settings"
+msgstr ""
+
+#: includes/class-admin-settings.php:102
+msgid "WebEquipe PDF Search - Manage PDFs"
+msgstr ""
+
+#: includes/class-admin-settings.php:111
+msgid "WebEquipe PDF Search - Index Activity"
+msgstr ""
+
+#: includes/class-admin-settings.php:120
+msgid "WebEquipe PDF Search - Help"
+msgstr ""
+
+#: includes/class-admin-settings.php:130
+msgid "Features"
+msgstr ""
+
+#: includes/class-admin-settings.php:282
+msgid "Include PDFs in WordPress search results."
+msgstr ""
+
+#: includes/class-admin-settings.php:283
+msgid "Include PDFs in WordPress search results"
+msgstr ""
+
+#: includes/class-admin-settings.php:307
+msgid "Number of PDFs to process per batch."
+msgstr ""
+
+#: includes/class-admin-settings.php:311
+msgid "Recommended: 5–10 for shared hosting, 10–25 for stronger servers."
+msgstr ""
+
+#: includes/class-admin-settings.php:323
+msgid "Maximum PDF file size allowed for indexing (stored in bytes)."
+msgstr ""
+
+#: includes/class-admin-settings.php:328
+msgid "Default: 52,428,800 bytes (50 MB). Increase only if you index larger PDFs."
+msgstr ""
+
+#: includes/class-admin-settings.php:340
+msgid "Maximum processing time for each PDF."
+msgstr ""
+
+#: includes/class-admin-settings.php:344
+msgid "Time in seconds. Increase only if large PDFs fail during processing."
+msgstr ""
+
+#: includes/class-admin-settings.php:356
+msgid "Pages indexed per background or cron step for large PDFs."
+msgstr ""
+
+#: includes/class-admin-settings.php:360
+msgid "Lower this if page-by-page indexing stops early or times out."
+msgstr ""
+
+#: includes/class-admin-settings.php:372
+msgid "PDFs with more pages than this use background page-by-page indexing."
+msgstr ""
+
+#: includes/class-admin-settings.php:376
+msgid "Default: 50. Large manuals benefit from background mode."
+msgstr ""
+
+#: includes/class-admin-settings.php:388
+msgid "Maximum characters stored per page in the search index."
+msgstr ""
+
+#: includes/class-admin-settings.php:392
+msgid "0 = unlimited per page. Re-index after changing this value."
+msgstr ""
+
+#: includes/class-admin-settings.php:399
+msgid "Default PDF Visibility"
+msgstr ""
+
+#: includes/class-admin-settings.php:405
+msgid "Choose whether newly indexed PDFs are public or private by default."
+msgstr ""
+
+#: includes/class-admin-settings.php:417
+msgid "Character length used for search result snippets."
+msgstr ""
+
+#: includes/class-admin-settings.php:421
+msgid "Recommended: 160–240 characters."
+msgstr ""
+
+#: includes/class-admin-settings.php:428
+msgid "PDF Icon"
+msgstr ""
+
+#: includes/class-admin-settings.php:435
+msgid "Display a PDF icon beside each result."
+msgstr ""
+
+#: includes/class-admin-settings.php:441
+msgid "File Size"
+msgstr ""
+
+#: includes/class-admin-settings.php:448
+msgid "Show the PDF file size in result metadata."
+msgstr ""
+
+#: includes/class-admin-settings.php:454
+msgid "Number of Pages"
+msgstr ""
+
+#: includes/class-admin-settings.php:461
+msgid "Show total page count for indexed PDFs."
+msgstr ""
+
+#: includes/class-admin-settings.php:467
+msgid "Last Updated Date"
+msgstr ""
+
+#: includes/class-admin-settings.php:474
+msgid "Display the last updated date in search result metadata."
+msgstr ""
+
+#: includes/class-admin-settings.php:480
+#: includes/class-pdf-search.php:316
+#: includes/class-pdf-search.php:366
+#: includes/class-pdf-search.php:639
+#: includes/class-public-display.php:669
+msgid "Author"
+msgstr ""
+
+#: includes/class-admin-settings.php:487
+msgid "Display uploader or author name in result metadata."
+msgstr ""
+
+#: includes/class-admin-settings.php:493
+msgid "PDF Preview Thumbnail"
+msgstr ""
+
+#: includes/class-admin-settings.php:500
+msgid "Show a small PDF thumbnail preview in search results."
+msgstr ""
+
+#: includes/class-admin-settings.php:506
+msgid "Summary Text"
+msgstr ""
+
+#: includes/class-admin-settings.php:513
+msgid "Display summary or snippet text below each result."
+msgstr ""
+
+#: includes/class-admin-settings.php:520
+msgid "Debug Logging"
+msgstr ""
+
+#: includes/class-admin-settings.php:526
+msgid "Log detailed debugging information for troubleshooting."
+msgstr ""
+
+#: includes/class-admin-settings.php:527
+msgid "Enable debug logging"
+msgstr ""
+
+#: includes/class-admin-settings.php:539
+msgid "PHP memory limit used during PDF processing."
+msgstr ""
+
+#: includes/class-admin-settings.php:546
+msgid "Background Processing"
+msgstr ""
+
+#: includes/class-admin-settings.php:552
+msgid "Process large PDFs in the background when possible."
+msgstr ""
+
+#: includes/class-admin-settings.php:553
+msgid "Enable background processing"
+msgstr ""
+
+#: includes/class-admin-settings.php:566
+msgid "Remove all plugin data when the plugin is uninstalled."
+msgstr ""
+
+#: includes/class-admin-settings.php:567
+msgid "Remove all plugin data on uninstall"
+msgstr ""
+
+#: includes/class-admin-settings.php:568
+msgid "This should stay disabled for most websites."
+msgstr ""
+
+#: includes/class-admin-settings.php:679
+msgid "Control search integration for indexed PDFs."
+msgstr ""
+
+#: includes/class-admin-settings.php:684
+msgid "PDF Indexing Method"
+msgstr ""
+
+#: includes/class-admin-settings.php:685
+msgid "Choose how PDF content should be extracted and indexed for search."
+msgstr ""
+
+#: includes/class-admin-settings.php:690
+msgid "Processing Settings"
+msgstr ""
+
+#: includes/class-admin-settings.php:691
+msgid "Control file limits and batch processing behavior."
+msgstr ""
+
+#: includes/class-admin-settings.php:697
+msgid "Control where PDF results appear and who can find them."
+msgstr ""
+
+#: includes/class-admin-settings.php:702
+msgid "Search Result Display"
+msgstr ""
+
+#: includes/class-admin-settings.php:703
+msgid "Choose which metadata should appear in PDF search results."
+msgstr ""
+
+#: includes/class-admin-settings.php:709
+msgid "Technical settings for debugging and server processing."
+msgstr ""
+
+#: includes/class-admin-settings.php:714
+msgid "Danger Zone"
+msgstr ""
+
+#: includes/class-admin-settings.php:715
+msgid "These settings can remove plugin data. Use carefully."
+msgstr ""
+
+#: includes/class-admin-settings.php:792
+#: includes/class-admin-settings.php:939
+msgid "Available on Pro"
+msgstr ""
+
+#: includes/class-admin-settings.php:824
+msgid "Make new PDFs private by default"
+msgstr ""
+
+#: includes/class-admin-settings.php:827
+msgid "Private PDFs can only be found by signed-in users with permission."
+msgstr ""
+
+#: includes/class-admin-settings.php:830
+#: includes/class-admin-settings.php:944
+#: includes/class-admin-settings.php:1157
+msgid "Upgrade to Pro →"
+msgstr ""
+
+#: includes/class-admin-settings.php:851
+msgid "Native Text Extraction"
+msgstr ""
+
+#: includes/class-admin-settings.php:852
+msgid "Fast indexing for normal text-based PDFs. Best for documents where text can already be selected or copied. PDFs are indexed automatically when uploaded."
+msgstr ""
+
+#: includes/class-admin-settings.php:856
+msgid "Manual Only"
+msgstr ""
+
+#: includes/class-admin-settings.php:857
+msgid "PDFs will not be indexed automatically on upload. Use Manage PDFs to index individual files, or Re-index All PDFs to rebuild the entire library (excluded PDFs are still skipped)."
+msgstr ""
+
+#: includes/class-admin-settings.php:861
+msgid "OCR Text Recognition"
+msgstr ""
+
+#: includes/class-admin-settings.php:862
+msgid "Uses OCR to read scanned PDFs and image-based documents. Better accuracy for scanned files, but slower processing. PDFs are indexed automatically when uploaded."
+msgstr ""
+
+#: includes/class-admin-settings.php:866
+msgid "Native + OCR Fallback"
+msgstr ""
+
+#: includes/class-admin-settings.php:867
+msgid "Runs OCR first, then falls back to native text extraction when OCR is unavailable. Recommended for most websites. PDFs are indexed automatically when uploaded."
+msgstr ""
+
+#: includes/class-admin-settings.php:871
+msgid "PDF indexing method"
+msgstr ""
+
+#: includes/class-admin-settings.php:937
+msgid "Recommended"
+msgstr ""
+
+#. translators: %s: human-readable file size.
+#: includes/class-admin-settings.php:1011
+#, php-format
+msgid "Equivalent to approximately %s."
+msgstr ""
+
+#. translators: %s: PHP memory_limit from server.
+#: includes/class-admin-settings.php:1042
+#, php-format
+msgid "Current server memory limit: %s."
+msgstr ""
+
+#: includes/class-admin-settings.php:1123
+msgid "Re-index every PDF in your media library now? This runs regardless of Manual Only mode. Excluded PDFs are skipped. Keep this page open until progress finishes."
+msgstr ""
+
+#: includes/class-admin-settings.php:1124
+msgid "Are you sure you want to clear the entire index? This cannot be undone."
+msgstr ""
+
+#: includes/class-admin-settings.php:1125
+msgid "Are you sure you want to remove this PDF from the search index?"
+msgstr ""
+
+#: includes/class-admin-settings.php:1126
+msgid "Are you sure you want to exclude this PDF from indexing? It will be skipped in \"Re-Index All PDFs\"."
+msgstr ""
+
+#. translators: %d: number of PDFs.
+#: includes/class-admin-settings.php:1128
+#, php-format
+msgid "Are you sure you want to perform this action on %d PDF(s)?"
+msgstr ""
+
+#: includes/class-admin-settings.php:1131
+msgid "Waiting for next batch"
+msgstr ""
+
+#: includes/class-admin-settings.php:1133
+msgid "Background job did not run — use Resume or open the site to trigger WP-Cron"
+msgstr ""
+
+#: includes/class-admin-settings.php:1134
+msgid "Resume"
+msgstr ""
+
+#: includes/class-admin-settings.php:1135
+msgid "Cancel"
+msgstr ""
+
+#: includes/class-admin-settings.php:1136
+msgid "Cancel indexing for this PDF? Partial progress will be removed."
+msgstr ""
+
+#: includes/class-admin-settings.php:1137
+#: includes/class-admin-settings.php:1317
+msgid "Indexing cancelled."
+msgstr ""
+
+#: includes/class-admin-settings.php:1139
+msgid "An error occurred"
+msgstr ""
+
+#: includes/class-admin-settings.php:1142
+msgid "PDF Indexing Error"
+msgstr ""
+
+#: includes/class-admin-settings.php:1143
+msgid "Close"
+msgstr ""
+
+#: includes/class-admin-settings.php:1144
+msgid "Reduce the PDF size or increase the \"Maximum File Size\" in the PDF Search settings, then retry indexing."
+msgstr ""
+
+#: includes/class-admin-settings.php:1145
+msgid "Open the PDF and save or print it to a new, unprotected PDF (no password/security), then upload and index that new file."
+msgstr ""
+
+#: includes/class-admin-settings.php:1146
+msgid "Password-protected PDFs must be saved without security before indexing. If the file is a scanned document, PDF Search Pro can use OCR to make an unprotected scanned PDF searchable after you remove protection."
+msgstr ""
+
+#: includes/class-admin-settings.php:1147
+msgid "Reinstall or update the PDF Search plugin so the required PDF parser library is available on the server."
+msgstr ""
+
+#: includes/class-admin-settings.php:1148
+msgid "Re-upload the PDF so the file exists on the server path used by WordPress, then retry indexing."
+msgstr ""
+
+#: includes/class-admin-settings.php:1149
+msgid "Ensure the plugin's custom index table exists and that the database user can write to it. Deactivate and reactivate the plugin to recreate the table if needed."
+msgstr ""
+
+#: includes/class-admin-settings.php:1150
+msgid "Open the PDF in a reader, export or print it to a fresh PDF file, then upload and index that new file."
+msgstr ""
+
+#: includes/class-admin-settings.php:1151
+msgid "Retry indexing this PDF. If the error persists, try re-saving the file as a new PDF and check your server error logs for more details."
+msgstr ""
+
+#: includes/class-admin-settings.php:1152
+msgid "Save or export your document as a text-based PDF from the original source application, then upload and index again."
+msgstr ""
+
+#: includes/class-admin-settings.php:1153
+msgid "Only pages with extractable text are included in search. To index additional content, add it as text in your PDF before uploading."
+msgstr ""
+
+#: includes/class-admin-settings.php:1154
+msgid "Some pages in this PDF are image-based or scanned, so they are not searchable with the free indexer. PDF Search Pro uses OCR to extract text from scanned pages and image-only content, then includes them in search. Text-based pages you already indexed remain searchable."
+msgstr ""
+
+#: includes/class-admin-settings.php:1155
+msgid "This PDF appears to be scanned or image-only. The free plugin cannot extract searchable text from it. PDF Search Pro includes OCR to read scanned PDFs and image-based documents and make them searchable."
+msgstr ""
+
+#: includes/class-admin-settings.php:1156
+msgid "You can also export a text-based PDF from your original application and index again with the free plugin."
+msgstr ""
+
+#: includes/class-admin-settings.php:1158
+msgid "Partial PDF Index"
+msgstr ""
+
+#: includes/class-admin-settings.php:1168
+msgid "Copied!"
+msgstr ""
+
+#: includes/class-admin-settings.php:1169
+msgid "No PDFs found"
+msgstr ""
+
+#: includes/class-admin-settings.php:1170
+msgid "Please select an action"
+msgstr ""
+
+#: includes/class-admin-settings.php:1171
+msgid "Please select at least one PDF"
+msgstr ""
+
+#: includes/class-admin-settings.php:1172
+msgid "Just now"
+msgstr ""
+
+#: includes/class-admin-settings.php:1173
+#: includes/class-admin-settings.php:1689
+#: includes/class-admin-settings.php:1854
+msgid "—"
+msgstr ""
+
+#: includes/class-admin-settings.php:1174
+msgid "Starting re-index…"
+msgstr ""
+
+#: includes/class-admin-settings.php:1175
+msgid "Re-indexing in progress. Please do not refresh this page or click other indexing buttons until this finishes."
+msgstr ""
+
+#. translators: 1: processed count, 2: failed count, 3: percentage complete.
+#: includes/class-admin-settings.php:1177
+#, php-format
+msgid "Processed: %1$d | Failed: %2$d | %3$d%"
+msgstr ""
+
+#. translators: 1: processed count, 2: failed count.
+#: includes/class-admin-settings.php:1179
+#, php-format
+msgid "Completed | Processed: %1$d | Failed: %2$d"
+msgstr ""
+
+#: includes/class-admin-settings.php:1180
+msgid "No index activity found"
+msgstr ""
+
+#: includes/class-admin-settings.php:1183
+#: includes/class-admin-settings.php:1571
+msgid "Media ID"
+msgstr ""
+
+#. translators: 1: start record number, 2: end record number, 3: total records.
+#: includes/class-admin-settings.php:1185
+#, php-format
+msgid "Showing %1$d–%2$d of %3$d activity records"
+msgstr ""
+
+#. translators: 1: current page number, 2: total page count.
+#: includes/class-admin-settings.php:1187
+#, php-format
+msgid "Page %1$d of %2$d"
+msgstr ""
+
+#. translators: 1: pages indexed so far, 2: total pages in the PDF.
+#: includes/class-admin-settings.php:1196
+#, php-format
+msgid "%1$d of %2$d pages"
+msgstr ""
+
+#: includes/class-admin-settings.php:1197
+msgid "Native"
+msgstr ""
+
+#: includes/class-admin-settings.php:1198
+msgid "Public"
+msgstr ""
+
+#. translators: %s: formatted date/time.
+#: includes/class-admin-settings.php:1200
+#, php-format
+msgid "Last scanned: %s"
+msgstr ""
+
+#: includes/class-admin-settings.php:1201
+msgid "Scanning library…"
+msgstr ""
+
+#. translators: %s: formatted date/time.
+#: includes/class-admin-settings.php:1203
+#, php-format
+msgid "Last updated: %s"
+msgstr ""
+
+#. translators: 1: first record number, 2: last record number, 3: total records.
+#: includes/class-admin-settings.php:1205
+#, php-format
+msgid "%1$d–%2$d of %3$d"
+msgstr ""
+
+#: includes/class-admin-settings.php:1224
+#: includes/class-admin-settings.php:1270
+#: includes/class-admin-settings.php:1304
+#: includes/class-admin-settings.php:1330
+#: includes/class-admin-settings.php:1359
+#: includes/class-admin-settings.php:1395
+#: includes/class-admin-settings.php:1428
+#: includes/class-admin-settings.php:1452
+#: includes/class-admin-settings.php:1472
+#: includes/class-admin-settings.php:1501
+#: includes/class-admin-settings.php:1541
+#: includes/class-admin-settings.php:1734
+msgid "Insufficient permissions"
+msgstr ""
+
+#: includes/class-admin-settings.php:1276
+#: includes/class-admin-settings.php:1310
+#: includes/class-admin-settings.php:1365
+#: includes/class-admin-settings.php:1401
+#: includes/class-admin-settings.php:1434
+msgid "Invalid post ID"
+msgstr ""
+
+#: includes/class-admin-settings.php:1286
+msgid "PDF re-indexed successfully"
+msgstr ""
+
+#: includes/class-admin-settings.php:1290
+msgid "Failed to re-index PDF"
+msgstr ""
+
+#: includes/class-admin-settings.php:1314
+msgid "This PDF is not currently being indexed."
+msgstr ""
+
+#: includes/class-admin-settings.php:1339
+msgid "This PDF is not waiting to be indexed."
+msgstr ""
+
+#: includes/class-admin-settings.php:1379
+msgid "PDF removed from search index"
+msgstr ""
+
+#: includes/class-admin-settings.php:1381
+msgid "PDF was not in the index"
+msgstr ""
+
+#: includes/class-admin-settings.php:1415
+msgid "PDF excluded from search indexing"
+msgstr ""
+
+#: includes/class-admin-settings.php:1439
+msgid "PDF included; you can now index it."
+msgstr ""
+
+#: includes/class-admin-settings.php:1456
+msgid "Failed to clear the index. Please try again."
+msgstr ""
+
+#: includes/class-admin-settings.php:1459
+msgid "Index cleared successfully"
+msgstr ""
+
+#: includes/class-admin-settings.php:1564
+msgid "Could not export activity log."
+msgstr ""
+
+#: includes/class-admin-settings.php:1741
+msgid "Invalid request"
+msgstr ""
+
+#. translators: %1$d: processed count, %2$d: failed count, %3$d: skipped count.
+#: includes/class-admin-settings.php:1814
+#, php-format
+msgid "Processed: %1$d, Failed: %2$d, Skipped: %3$d"
+msgstr ""
+
+#: includes/class-admin-settings.php:1834
+msgid "Search Indexed"
+msgstr ""
+
+#: includes/class-admin-settings.php:1875
+msgid "Include this PDF so it can be indexed"
+msgstr ""
+
+#: includes/class-admin-settings.php:1886
+msgid "Remove from search index (can be re-indexed later)"
+msgstr ""
+
+#: includes/class-admin-settings.php:1887
+#: includes/class-admin-settings.php:1898
+msgid "Exclude from indexing permanently"
+msgstr ""
+
+#: includes/class-admin-settings.php:1897
+msgid "Add to search index"
+msgstr ""
+
+#: includes/class-admin-settings.php:1915
+msgid "PDF Search Index Status"
+msgstr ""
+
+#: includes/class-admin-settings.php:1933
+msgid "This attachment is not a PDF file."
+msgstr ""
+
+#. translators: 1: number processed, 2: number failed, 3: number skipped
+#: includes/class-admin-settings.php:2064
+#, php-format
+msgid "Indexed %1$d PDF. %2$d failed. %3$d skipped (not PDFs)."
+msgid_plural "Indexed %1$d PDFs. %2$d failed. %3$d skipped (not PDFs)."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number processed, 2: number skipped
+#: includes/class-admin-settings.php:2081
+#, php-format
+msgid "Removed %1$d PDF from index. %2$d skipped (not indexed)."
+msgid_plural "Removed %1$d PDFs from index. %2$d skipped (not indexed)."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number processed, 2: number skipped
+#: includes/class-admin-settings.php:2094
+#, php-format
+msgid "Included %1$d PDF. %2$d skipped (not excluded)."
+msgid_plural "Included %1$d PDFs. %2$d skipped (not excluded)."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number processed, 2: number skipped
+#: includes/class-admin-settings.php:2107
+#, php-format
+msgid "Excluded %1$d PDF. %2$d skipped (not PDFs)."
+msgid_plural "Excluded %1$d PDFs. %2$d skipped (not PDFs)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-admin-settings.php:2204
+msgid "Per-page PDF indexing is available. Run Re-index All PDFs to rebuild your index and search the full text of each document."
+msgstr ""
+
+#: includes/class-database.php:944
+msgid "This PDF could not be indexed because it does not contain extractable text. Please upload a text-based PDF. Image-based PDFs cannot be parsed for search."
+msgstr ""
+
+#: includes/class-database.php:1144
+msgid "Indexing failed. Try re-indexing or check the error log."
+msgstr ""
+
+#. translators: 1: number of pages without text, 2: total page count
+#: includes/class-database.php:1174
+#: includes/class-pdf-indexer.php:657
+#, php-format
+msgid "Indexed with partial content: %1$d of %2$d pages could not be parsed. Image-based pages are not searchable. Search covers text-based pages only."
+msgstr ""
+
+#: includes/class-database.php:2093
+msgid "Search and indexing are active"
+msgstr ""
+
+#: includes/class-database.php:2097
+msgid "Search and indexing are paused"
+msgstr ""
+
+#: includes/class-database.php:2100
+msgid "PDF indexing is paused"
+msgstr ""
+
+#: includes/class-database.php:2103
+msgid "PDF search in WordPress search is disabled"
+msgstr ""
+
+#: includes/class-database.php:2106
+msgid "Indexing is active with documents needing attention"
+msgstr ""
+
+#: includes/class-pdf-indexer.php:130
+msgid "File size exceeds maximum allowed size."
+msgstr ""
+
+#: includes/class-pdf-indexer.php:227
+msgid "PDF parser library not found. Please reinstall the plugin to restore required files."
+msgstr ""
+
+#: includes/class-pdf-indexer.php:242
+#: includes/class-pdf-indexer.php:342
+#: includes/class-pdf-indexer.php:454
+#: includes/class-pdf-indexer.php:570
+msgid "PDF file not found on server."
+msgstr ""
+
+#: includes/class-pdf-indexer.php:257
+msgid "Invalid PDF file format or file is not readable."
+msgstr ""
+
+#. translators: %s: exception message
+#: includes/class-pdf-indexer.php:358
+#: includes/class-pdf-indexer.php:626
+#, php-format
+msgid "PDF parsing error: %s"
+msgstr ""
+
+#: includes/class-pdf-search.php:321
+#: includes/class-pdf-search.php:371
+#: includes/class-pdf-search.php:647
+#: includes/class-public-display.php:677
+msgid "Size"
+msgstr ""
+
+#: includes/class-pdf-search.php:324
+#: includes/class-pdf-search.php:374
+#: includes/class-pdf-search.php:654
+#: includes/class-public-display.php:684
+msgid "Page"
+msgstr ""
+
+#: includes/class-pdf-search.php:329
+#: includes/class-pdf-search.php:379
+#: includes/class-pdf-search.php:661
+#: includes/class-public-display.php:691
+msgid "Date"
+msgstr ""
+
+#: includes/class-pdf-search.php:390
+#: includes/class-pdf-search.php:674
+#: includes/class-public-display.php:721
+msgid "PDF preview"
+msgstr ""
+
+#: includes/class-pdf-search.php:704
+msgid "PDF document."
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:129
+#: includes/class-pro-launch-banner.php:274
+msgid "OCR for scanned PDFs"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:131
+msgid "1,000 pages/mo"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:132
+msgid "3,000 pages/mo"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:133
+msgid "10,000 pages/mo"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:136
+msgid "Private PDF search"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:143
+#: includes/class-pro-launch-banner.php:276
+msgid "Analytics dashboard"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:150
+msgid "Advanced search filters"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:157
+msgid "White-label mode"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:164
+msgid "Text-based PDF indexing"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:171
+msgid "WordPress search integration"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:178
+msgid "PDF search shortcode"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:185
+msgid "Manage PDFs & bulk actions"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:192
+msgid "Background indexing"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:199
+msgid "Multisite support"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:206
+msgid "Exclude PDFs from search"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:213
+msgid "Site licenses"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:217
+msgid "Unlimited"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:220
+msgid "Support"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:221
+msgid "Community"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:222
+#: includes/class-pro-launch-banner.php:223
+#: includes/class-pro-launch-banner.php:224
+msgid "Priority"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:239
+msgid "Included"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:246
+msgid "Not included"
+msgstr ""
+
+#: includes/class-pro-launch-banner.php:275
+msgid "Private/member-only search"
+msgstr ""
+
+#: includes/class-public-display.php:457
+#: includes/class-public-display.php:471
+msgid "Search for:"
+msgstr ""
+
+#: includes/class-public-display.php:526
+msgid "No PDF results found."
+msgstr ""
+
+#: includes/class-public-display.php:600
+#: includes/class-public-display.php:908
+msgid "Search results pages"
+msgstr ""
+
+#: includes/functions.php:174
+msgid "PDF"
+msgstr ""
+
+#. translators: %s: file path
+#: webequipe-pdf-search.php:108
+#, php-format
+msgid "Error: Database class file not found at: %s"
+msgstr ""
+
+#. translators: %s: file path
+#: webequipe-pdf-search.php:119
+#, php-format
+msgid "Error: Functions file not found at: %s"
+msgstr ""
+
+#: webequipe-pdf-search.php:131
+msgid "Error: Database class not found after loading files."
+msgstr ""
+
+#. translators: %s: error message
+#: webequipe-pdf-search.php:143
+#, php-format
+msgid "Error activating WebEquipe PDF Search: %s"
+msgstr ""
+
+#. translators: %s: error message
+#: webequipe-pdf-search.php:152
+#, php-format
+msgid "Fatal error activating WebEquipe PDF Search: %s"
+msgstr ""
+
+#: webequipe-pdf-search.php:198
+msgid "WebEquipe PDF Search requires PHP 7.4 or higher. Please upgrade your PHP version."
+msgstr ""
+
+#: webequipe-pdf-search.php:211
+msgid "WebEquipe PDF Search requires WordPress 6.2 or higher. Please upgrade WordPress."
+msgstr ""
+
+#: webequipe-pdf-search.php:226
+msgid "WebEquipe PDF Search: Required dependencies are missing. Please reinstall the plugin."
+msgstr ""

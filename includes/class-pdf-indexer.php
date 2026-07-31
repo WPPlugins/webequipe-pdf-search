@@ -644,7 +644,7 @@ class PDF_Indexer {
 		$page_count = $file ? (int) $file->page_count : 0;
 		if ( ! Database::has_searchable_content( $attachment_id ) ) {
 			Database::delete_pages_for_post( $attachment_id );
-			$this->fail_index( $attachment_id, Database::get_image_only_error_message() );
+			$this->fail_index( $attachment_id, Database::get_image_only_error_message_source() );
 			return;
 		}
 

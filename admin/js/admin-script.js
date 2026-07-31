@@ -197,7 +197,7 @@
 
 		$( '#webequipe-pdf-progress' ).show();
 		$( '.progress-fill' ).css( 'width', '0%' );
-		$( '.progress-text' ).text( webequipePdfSearch.strings.startingReindex || 'Starting re-index…' );
+		$( '.progress-text' ).text( webequipePdfSearch.strings.startingReindex );
 		showReindexProgressNotice();
 		setReindexingControls( true );
 
@@ -875,7 +875,7 @@
 		options     = options || {};
 		var dialogTitle = title || webequipePdfSearch.strings.errorDetailTitle;
 		var upgradeUrl  = webequipePdfSearch.upgradeUrl || '';
-		var ctaLabel    = webequipePdfSearch.strings.upgradeToProCta || 'Upgrade to Pro →';
+		var ctaLabel    = webequipePdfSearch.strings.upgradeToProCta;
 
 		// If a dialog already exists, reuse it.
 		if ( ! $errorDialog) {
@@ -1315,10 +1315,11 @@
 			pagination += '<span class="button disabled">&raquo;</span>';
 		}
 
+		var rangeStart = (currentPage - 1) * limit + 1;
+		var rangeEnd   = Math.min( currentPage * limit, total );
 		pagination += '<span class="displaying-num">' +
-			((currentPage - 1) * limit + 1) + '–' +
-			Math.min( currentPage * limit, total ) +
-			' of ' + total + '</span>';
+			formatString( webequipePdfSearch.strings.paginationSummary, rangeStart, rangeEnd, total ) +
+			'</span>';
 		pagination += '</div>';
 
 		$pagination.html( pagination );
@@ -1351,7 +1352,7 @@
 			var parsed = new Date( mysqlDate.replace( ' ', 'T' ) );
 			display    = isNaN( parsed.getTime() ) ? mysqlDate : parsed.toLocaleString();
 		}
-		var template = webequipePdfSearch.strings.lastScanned || 'Last scanned: %s';
+		var template = webequipePdfSearch.strings.lastScanned;
 		$label.text( template.replace( '%s', display ) );
 	}
 
@@ -1829,9 +1830,8 @@
 			label = formatActivityDate( mysqlDate );
 		}
 
-		$( '#webequipe-pdf-activity-last-updated' ).text(
-			'Last updated: ' + label
-		);
+		var template = webequipePdfSearch.strings.lastUpdated;
+		$( '#webequipe-pdf-activity-last-updated' ).text( template.replace( '%s', label ) );
 	}
 
 	/**
