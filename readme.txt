@@ -3,7 +3,7 @@ Contributors: webequipe, bdsarwar
 Tags: pdf, ocr, pdf search, multilingual, pdf scan
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 2.0.1
+Stable tag: 2.0.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -231,6 +231,10 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 
 == Changelog ==
 
+= 2.0.2 =
+* Fixed: Coexistence with WebEquipe PDF Search Pro — Free no longer boots when Pro is already loaded (avoids shared-constant / missing-file fatals on activate).
+* Fixed: Uninstall cleanup is guarded with `function_exists` so deleting Free while Pro is active does not redeclare the cleanup function.
+
 = 2.0.1 =
 * Added: Translations for French (fr_FR), German (de_DE), Dutch (nl_NL), and Swedish (sv_SE) covering admin settings, notices, errors, search forms, buttons, and status messages.
 * Added: Bundled translations now load for self-hosted/Pro installs via `load_plugin_textdomain()` on `init` (WordPress 6.7+ safe); JavaScript strings localized through `wp_localize_script()`.
@@ -299,6 +303,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 2.0.2 =
+Improves coexistence with WebEquipe PDF Search Pro (safe activate/uninstall when Pro is installed). Recommended if you use or previously used Pro.
 
 = 2.0.1 =
 Adds French, German, Dutch, and Swedish translations and fixes indexing error messages so they display in your site language. Recommended update.

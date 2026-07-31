@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WebEquipe PDF Search
  * Description: Indexes PDF files and integrates their content into WordPress search results
- * Version: 2.0.1
+ * Version: 2.0.2
  * Author: WebEquipe
  * Plugin URI: https://webequipe.com/pdf-search/
  * Author URI: https://webequipe.com
@@ -22,19 +22,42 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Pro already active in this request — do not boot Free (shared constants/classes).
+ *
+ * Prevents fatals when Free is activated or loaded while Pro owns WEBEQUIPE_PDF_SEARCH_DIR.
+ *
+ * @since 2.0.2
+ */
+if (
+	( defined( 'WEBEQUIPE_PDF_SEARCH_IS_PRO' ) && WEBEQUIPE_PDF_SEARCH_IS_PRO )
+	|| (
+		defined( 'WEBEQUIPE_PDF_SEARCH_DIR' )
+		&& trailingslashit( WEBEQUIPE_PDF_SEARCH_DIR ) !== trailingslashit( plugin_dir_path( __FILE__ ) )
+	)
+) {
+	return;
+}
+
+/**
  * Current plugin version.
  */
-define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '2.0.1' );
+if ( ! defined( 'WEBEQUIPE_PDF_SEARCH_VERSION' ) ) {
+	define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '2.0.2' );
+}
 
 /**
  * Plugin directory path.
  */
-define( 'WEBEQUIPE_PDF_SEARCH_DIR', plugin_dir_path( __FILE__ ) );
+if ( ! defined( 'WEBEQUIPE_PDF_SEARCH_DIR' ) ) {
+	define( 'WEBEQUIPE_PDF_SEARCH_DIR', plugin_dir_path( __FILE__ ) );
+}
 
 /**
  * Plugin directory URL.
  */
-define( 'WEBEQUIPE_PDF_SEARCH_URL', plugin_dir_url( __FILE__ ) );
+if ( ! defined( 'WEBEQUIPE_PDF_SEARCH_URL' ) ) {
+	define( 'WEBEQUIPE_PDF_SEARCH_URL', plugin_dir_url( __FILE__ ) );
+}
 
 if ( ! function_exists( 'webequipe_pdf_search_fs' ) ) {
 	/**

@@ -21,7 +21,8 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
  *
  * @return void
  */
-function webequipe_pdf_search_uninstall_cleanup() {
+if ( ! function_exists( 'webequipe_pdf_search_uninstall_cleanup' ) ) {
+	function webequipe_pdf_search_uninstall_cleanup() {
 	global $wpdb;
 
 	// Get plugin settings.
@@ -162,6 +163,7 @@ function webequipe_pdf_search_uninstall_cleanup() {
 			restore_current_blog();
 		}
 	}
+}
 }
 
 webequipe_pdf_search_uninstall_cleanup();
