@@ -65,6 +65,9 @@ class PDF_Search {
 		add_filter( 'get_post_metadata', array( $this, 'hide_pdf_thumbnail_meta_when_preview_disabled' ), 10, 4 );
 		add_filter( 'post_thumbnail_html', array( $this, 'hide_pdf_thumbnail_html_when_preview_disabled' ), 10, 5 );
 		add_filter( 'wp_get_attachment_image', array( $this, 'hide_pdf_attachment_image_when_preview_disabled' ), 10, 5 );
+
+		// Total escapes search snippets with esc_html( wp_trim_words( get_the_content() ) ).
+		add_action( 'after_setup_theme', array( $this, 'register_total_theme_compat' ), 20 );
 	}
 
 	/**
@@ -1008,6 +1011,131 @@ class PDF_Search {
 			return $html;
 		}
 		return '';
+	}
+
+	/**
+	 * Replace Total's search loop so PDF HTML is not escaped.
+	 *
+	 * Total's content-search.php prints `esc_html( wp_trim_words( get_the_content(), 130 ) )`.
+	 * Plugin result markup stored in post_content is therefore shown as tags. Keep Total's
+	 * search header/sidebar and render PDF hits with excerpt HTML instead.
+	 *
+	 * @since 2.0.3
+	 * @return void
+	 */
+	public function register_total_theme_compat() {
+		if ( is_admin() || 'total' !== get_template() ) {
+			return;
+		}
+
+		$priority = has_action( 'total_search_template', 'total_search_content' );
+		if ( false === $priority ) {
+			return;
+		}
+
+		remove_action( 'total_search_template', 'total_search_content', $priority );
+		add_action( 'total_search_template', array( $this, 'render_total_search_content' ), (int) $priority );
+	}
+
+	/**
+	 * Render Total's search results shell, with unescaped PDF excerpts.
+	 *
+	 * @since 2.0.3
+	 * @return void
+	 */
+	public function render_total_search_content() {
+		?>
+		<div class="ht-container ht-clearfix">
+			<div id="primary" class="content-area">
+				<main id="main" class="site-main">
+
+					<?php
+					if ( have_posts() ) :
+						while ( have_posts() ) :
+							the_post();
+							if ( $this->is_current_loop_pdf_result() ) {
+								$this->render_total_pdf_search_article();
+							} else {
+								get_template_part( 'template-parts/content', 'search' );
+							}
+						endwhile;
+						the_posts_pagination();
+					else :
+						get_template_part( 'template-parts/content', 'none' );
+					endif;
+					?>
+
+				</main><!-- #main -->
+			</div><!-- #primary -->
+
+			<?php get_sidebar(); ?>
+
+		</div>
+		<?php
+	}
+
+	/**
+	 * Whether the current loop post is an indexed PDF search hit.
+	 *
+	 * @since 2.0.3
+	 * @return bool
+	 */
+	private function is_current_loop_pdf_result() {
+		global $post;
+
+		if ( ! $post instanceof \WP_Post ) {
+			return false;
+		}
+
+		if ( isset( $post->is_pdf_result ) && $post->is_pdf_result ) {
+			return true;
+		}
+
+		if ( 'attachment' !== $post->post_type ) {
+			return false;
+		}
+
+		$mime_type = get_post_mime_type( $post->ID );
+		if ( ! $mime_type || 'application/pdf' !== $mime_type ) {
+			return false;
+		}
+
+		return (bool) Database::get_indexed_pdf( $post->ID );
+	}
+
+	/**
+	 * Print a Total-styled search article with plugin excerpt HTML.
+	 *
+	 * @since 2.0.3
+	 * @return void
+	 */
+	private function render_total_pdf_search_article() {
+		global $post;
+
+		$summary = $this->modify_pdf_excerpt( '', $post instanceof \WP_Post ? $post : null );
+		?>
+		<article id="post-<?php the_ID(); ?>" <?php post_class( 'total-hentry' ); ?>>
+			<header class="entry-header">
+				<?php
+				the_title(
+					sprintf(
+						'<h3 class="entry-title"><a href="%s" rel="bookmark">',
+						esc_url( get_permalink() )
+					),
+					'</a></h3>'
+				);
+				?>
+			</header><!-- .entry-header -->
+
+			<div class="entry-summary">
+				<?php echo wp_kses_post( $summary ); ?>
+			</div><!-- .entry-summary -->
+
+			<div class="entry-readmore">
+				<a href="<?php the_permalink(); ?>"><?php esc_html_e( 'Read More', 'webequipe-pdf-search' ); ?></a>
+			</div>
+		</article><!-- #post-## -->
+		<?php
 	}
 
 	/**

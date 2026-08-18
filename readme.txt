@@ -3,7 +3,7 @@ Contributors: webequipe, bdsarwar
 Tags: pdf, ocr, pdf search, multilingual, pdf scan
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 2.0.2
+Stable tag: 2.0.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -231,6 +231,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 
 == Changelog ==
 
+= 2.0.3 =
+* Added: HashThemes Total search compatibility — default WordPress search now renders PDF meta and highlighted excerpts as HTML instead of escaped tags, while keeping Total’s header, sidebar, and pagination.
+
 = 2.0.2 =
 * Fixed: Coexistence with WebEquipe PDF Search Pro — Free no longer boots when Pro is already loaded (avoids shared-constant / missing-file fatals on activate).
 * Fixed: Uninstall cleanup is guarded with `function_exists` so deleting Free while Pro is active does not redeclare the cleanup function.
@@ -303,6 +306,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 2.0.3 =
+Total theme search results now show PDF meta and highlighted excerpts as HTML instead of escaped tags. Recommended if you use HashThemes Total.
 
 = 2.0.2 =
 Improves coexistence with WebEquipe PDF Search Pro (safe activate/uninstall when Pro is installed). Recommended if you use or previously used Pro.

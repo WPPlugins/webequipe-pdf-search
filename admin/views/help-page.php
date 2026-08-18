@@ -102,6 +102,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<h3><?php esc_html_e( 'Customizing the Search Results List', 'webequipe-pdf-search' ); ?></h3>
 			<p><?php esc_html_e( 'You can control what appears in each PDF search result by using the "Search Display Options" settings (icon, file size, number of pages, last updated date, and preview).', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'Some themes escape search excerpts as plain text (for example HashThemes Total, which runs esc_html() on the result snippet). For Total, the plugin prints PDF meta and highlighted excerpts as HTML on the default search page, while keeping the theme’s header, sidebar, and pagination. The plugin shortcode search page always renders HTML itself, so it is not affected.', 'webequipe-pdf-search' ); ?></p>
 
 			<h4><?php esc_html_e( 'Default Layout', 'webequipe-pdf-search' ); ?></h4>
 			<p><?php esc_html_e( 'Each PDF result: title (with icon), then meta line (e.g. Author, Size, Page, Date), then optional preview and summary.', 'webequipe-pdf-search' ); ?></p>
