@@ -3,7 +3,7 @@ Contributors: webequipe, bdsarwar
 Tags: pdf, ocr, pdf search, multilingual, pdf scan
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 2.0.3
+Stable tag: 2.0.4
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -231,6 +231,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 
 == Changelog ==
 
+= 2.0.4 =
+* Fixed: Admin Media Library — indexed PDF titles no longer show raw HTML when searching in the Media Library. Frontend search title formatting is unchanged.
+
 = 2.0.3 =
 * Added: HashThemes Total search compatibility — default WordPress search now renders PDF meta and highlighted excerpts as HTML instead of escaped tags, while keeping Total’s header, sidebar, and pagination.
 
@@ -306,6 +309,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 2.0.4 =
+Fixes indexed PDF titles showing escaped HTML in the admin Media Library search. Recommended for all sites.
 
 = 2.0.3 =
 Total theme search results now show PDF meta and highlighted excerpts as HTML instead of escaped tags. Recommended if you use HashThemes Total.

@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit3694be98eea19f390939b5033db4de46
+class ComposerStaticInitdc23b755404b4f457691d1c57c02cf8e
 {
     public static $files = array (
         '0e6d7bf4a5811bfa5cf40c5ccd6fae6a' => __DIR__ . '/..' . '/symfony/polyfill-mbstring/bootstrap.php',
@@ -12,31 +12,31 @@ class ComposerStaticInit3694be98eea19f390939b5033db4de46
     );
 
     public static $prefixLengthsPsr4 = array (
-        'W' =>
+        'W' => 
         array (
             'WebEquipe\\PDFSearch\\' => 20,
         ),
-        'S' =>
+        'S' => 
         array (
             'Symfony\\Polyfill\\Mbstring\\' => 26,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'WebEquipe\\PDFSearch\\' =>
+        'WebEquipe\\PDFSearch\\' => 
         array (
             0 => __DIR__ . '/../..' . '/includes',
         ),
-        'Symfony\\Polyfill\\Mbstring\\' =>
+        'Symfony\\Polyfill\\Mbstring\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-mbstring',
         ),
     );
 
     public static $prefixesPsr0 = array (
-        'S' =>
+        'S' => 
         array (
-            'Smalot\\PdfParser\\' =>
+            'Smalot\\PdfParser\\' => 
             array (
                 0 => __DIR__ . '/..' . '/smalot/pdfparser/src',
             ),
@@ -97,10 +97,10 @@ class ComposerStaticInit3694be98eea19f390939b5033db4de46
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit3694be98eea19f390939b5033db4de46::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit3694be98eea19f390939b5033db4de46::$prefixDirsPsr4;
-            $loader->prefixesPsr0 = ComposerStaticInit3694be98eea19f390939b5033db4de46::$prefixesPsr0;
-            $loader->classMap = ComposerStaticInit3694be98eea19f390939b5033db4de46::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitdc23b755404b4f457691d1c57c02cf8e::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitdc23b755404b4f457691d1c57c02cf8e::$prefixDirsPsr4;
+            $loader->prefixesPsr0 = ComposerStaticInitdc23b755404b4f457691d1c57c02cf8e::$prefixesPsr0;
+            $loader->classMap = ComposerStaticInitdc23b755404b4f457691d1c57c02cf8e::$classMap;
 
         }, null, ClassLoader::class);
     }

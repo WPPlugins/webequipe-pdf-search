@@ -468,7 +468,7 @@ class PDF_Search {
 	 * @return string Modified title
 	 */
 	public function modify_pdf_title( $title, $post_id = null ) {
-		if ( ! is_search() ) {
+		if ( ! $this->is_pdf_search_results_context() ) {
 			return $title;
 		}
 
@@ -1136,6 +1136,22 @@ class PDF_Search {
 			</div>
 		</article><!-- #post-## -->
 		<?php
+	}
+
+	/**
+	 * Whether the current request is a front-end PDF search results context.
+	 *
+	 * @since 2.0.4
+	 * @return bool
+	 */
+	private function is_pdf_search_results_context() {
+		if ( is_admin() ) {
+			return false;
+		}
+		if ( is_search() ) {
+			return true;
+		}
+		return '' !== get_search_query();
 	}
 
 	/**
