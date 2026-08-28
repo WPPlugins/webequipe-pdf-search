@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WebEquipe PDF Search
  * Description: Indexes PDF files and integrates their content into WordPress search results
- * Version: 2.0.4
+ * Version: 2.0.5
  * Author: WebEquipe
  * Plugin URI: https://webequipe.com/pdf-search/
  * Author URI: https://webequipe.com
@@ -42,7 +42,7 @@ if (
  * Current plugin version.
  */
 if ( ! defined( 'WEBEQUIPE_PDF_SEARCH_VERSION' ) ) {
-	define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '2.0.4' );
+	define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '2.0.5' );
 }
 
 /**

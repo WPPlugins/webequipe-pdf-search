@@ -35,13 +35,35 @@ class Public_Display {
 		add_shortcode( 'webequipe_pdf_search_form', array( $this, 'render_search_form_shortcode' ) );
 		add_filter( 'query_vars', array( $this, 'register_query_vars' ) );
 		add_action( 'pre_get_posts', array( $this, 'set_pdf_search_query_params' ), 999 );
-		add_filter( 'posts_pre_query', array( $this, 'override_pdf_search_results' ), 999, 2 );
-		add_filter( 'the_posts', array( $this, 'limit_pdf_search_posts' ), 999, 2 );
 		add_filter( 'body_class', array( $this, 'add_pdf_search_body_class' ) );
 		// Inject our own pagination UI so it works consistently across themes.
 		add_action( 'loop_end', array( $this, 'inject_pdf_search_pagination' ) );
 		add_action( 'astra_content_after', array( $this, 'inject_pdf_search_pagination_astra' ), 10 );
 		add_action( 'wp_footer', array( $this, 'inject_pdf_search_pagination_fallback' ), 999 );
+		add_filter( 'navigation_markup_template', array( $this, 'suppress_core_pagination_on_pdf_search' ), 10, 2 );
+	}
+
+	/**
+	 * Hide the theme's own posts pagination on PDF-only searches.
+	 *
+	 * Our injected bar keeps the webequipe_pdf_search flag in its links and is the
+	 * authoritative pagination for these results, so core's would be a duplicate.
+	 *
+	 * @since 2.0.5
+	 * @param string $template  Navigation markup template.
+	 * @param string $css_class Navigation CSS class.
+	 * @return string
+	 */
+	public function suppress_core_pagination_on_pdf_search( $template, $css_class = '' ) {
+		if ( is_admin() || 'pagination' !== $css_class ) {
+			return $template;
+		}
+
+		if ( ! is_search() || ! $this->is_pdf_only_search() ) {
+			return $template;
+		}
+
+		return '';
 	}
 
 	/**
@@ -95,6 +117,7 @@ class Public_Display {
 	 * @return array
 	 */
 	public function register_query_vars( $vars ) {
+		$vars[] = 'webequipe_pdf_search';
 		$vars[] = 'webequipe_pdf_search_term';
 		$vars[] = 'webequipe_pdf_search_type';
 		$vars[] = 'posts_per_page';
@@ -140,7 +163,7 @@ class Public_Display {
 	 * @return bool
 	 */
 	private function is_pdf_only_search() {
-		return 1 === $this->get_query_int( 'webequipe_pdf_search', 0 );
+		return webequipe_pdf_search_is_pdf_only_request();
 	}
 
 	/**
@@ -867,16 +890,6 @@ class Public_Display {
 		// If max_num_pages seems wrong, recalculate from found_posts.
 		if ( $total_pages < 1 && $query->found_posts > 0 ) {
 			$total_pages = (int) ceil( $query->found_posts / $results_per_page );
-		}
-
-		// Double-check: if still 1 or less but we have results, recalculate from actual posts.
-		if ( $total_pages < 2 && $query->post_count > 0 ) {
-			// Get total from our database query to be sure.
-			$results_data = $this->get_pdf_search_results( $search_term, 9999, 1 ); // Get all to count.
-			$total        = $results_data['total'];
-			if ( $total > $results_per_page ) {
-				$total_pages = (int) ceil( $total / $results_per_page );
-			}
 		}
 
 		if ( $total_pages > 1 ) {

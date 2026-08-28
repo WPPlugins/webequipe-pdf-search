@@ -3,7 +3,7 @@ Contributors: webequipe, bdsarwar
 Tags: pdf, ocr, pdf search, multilingual, pdf scan
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 2.0.4
+Stable tag: 2.0.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -231,6 +231,12 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 
 == Changelog ==
 
+= 2.0.5 =
+* Fixed: PDF-only searches (`webequipe_pdf_search=1`) and regular searches now share a single results engine, so paged results no longer repeat rows or drop indexed PDFs.
+* Fixed: The PDF index search applied limit/offset more than once when merging per-page and legacy results; paging is now applied exactly once.
+* Fixed: PDF-only searches no longer render two pagination bars; the plugin's bar (which keeps the PDF-only flag in its links) is now the single source. Regular searches keep the theme's pagination.
+* Fixed: Pagination page count is derived from the search query itself instead of a separate full-index re-query that could disagree with the rows shown.
+
 = 2.0.4 =
 * Fixed: Admin Media Library — indexed PDF titles no longer show raw HTML when searching in the Media Library. Frontend search title formatting is unchanged.
 
@@ -309,6 +315,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 2.0.5 =
+Fixes PDF search pagination: results no longer repeat across pages or go missing, and duplicate pagination bars are gone. Recommended for all sites using the PDF-only search form.
 
 = 2.0.4 =
 Fixes indexed PDF titles showing escaped HTML in the admin Media Library search. Recommended for all sites.

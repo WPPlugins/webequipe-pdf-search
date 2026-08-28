@@ -260,6 +260,17 @@ function webequipe_pdf_search_is_pdf( $post_id ) {
 }
 
 /**
+ * Check whether the current request asked for PDF-only search results.
+ *
+ * @since 2.0.5
+ * @return bool True when the webequipe_pdf_search flag is set to 1
+ */
+function webequipe_pdf_search_is_pdf_only_request() {
+	$value = filter_input( INPUT_GET, 'webequipe_pdf_search', FILTER_VALIDATE_INT );
+	return 1 === $value;
+}
+
+/**
  * Template tag: Get indexed data
  *
  * @since 1.0.0

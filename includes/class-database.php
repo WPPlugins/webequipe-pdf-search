@@ -3045,8 +3045,13 @@ class Database {
 		$use_pages   = self::table_exists( $pages_table );
 
 		if ( $use_pages ) {
-			$page_results   = self::search_index_pages( $search_term, $args );
-			$legacy_results = self::search_legacy_index( $search_term, $args, true );
+			// Sub-searches return every match; limit/offset are applied once when merging.
+			$sub_args           = $args;
+			$sub_args['limit']  = 0;
+			$sub_args['offset'] = 0;
+
+			$page_results   = self::search_index_pages( $search_term, $sub_args );
+			$legacy_results = self::search_legacy_index( $search_term, $sub_args, true );
 
 			if ( $args['count_only'] ) {
 				return (int) $page_results + (int) $legacy_results;
@@ -3362,14 +3367,7 @@ class Database {
 			OBJECT
 		);
 
-		$rows = self::dedupe_search_results_by_post( $rows );
-
-		if ( $args['limit'] > 0 ) {
-			$offset = max( 0, (int) $args['offset'] );
-			$rows   = array_slice( $rows, $offset, (int) $args['limit'] );
-		}
-
-		return $rows;
+		return self::dedupe_search_results_by_post( $rows );
 	}
 
 	/**
@@ -3454,14 +3452,7 @@ class Database {
 		);
 		// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
-		$rows = self::dedupe_search_results_by_post( $rows );
-
-		if ( $args['limit'] > 0 ) {
-			$offset = max( 0, (int) $args['offset'] );
-			$rows   = array_slice( $rows, $offset, (int) $args['limit'] );
-		}
-
-		return $rows;
+		return self::dedupe_search_results_by_post( $rows );
 	}
 
 	/**

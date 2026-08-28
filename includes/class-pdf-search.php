@@ -92,7 +92,7 @@ class PDF_Search {
 		}
 
 		// Allow PDF-only searches from shortcode even if global search is disabled.
-		if ( $query->get( 'webequipe_pdf_search' ) ) {
+		if ( webequipe_pdf_search_is_pdf_only_request() ) {
 			return true;
 		}
 
@@ -148,7 +148,18 @@ class PDF_Search {
 		// Get PDF results.
 		$pdf_results = $this->search_pdfs( $search_term, $query );
 
+		// PDF-only requests show indexed PDFs exclusively, so the base set is discarded.
+		$pdf_only = webequipe_pdf_search_is_pdf_only_request();
+		if ( $pdf_only ) {
+			$posts = array();
+		}
+
 		if ( empty( $pdf_results ) ) {
+			if ( $pdf_only ) {
+				$query->found_posts   = 0;
+				$query->max_num_pages = 0;
+				$query->post_count    = 0;
+			}
 			return $posts;
 		}
 
@@ -1059,7 +1070,10 @@ class PDF_Search {
 								get_template_part( 'template-parts/content', 'search' );
 							}
 						endwhile;
-						the_posts_pagination();
+						// PDF-only searches get their own pagination bar from Public_Display.
+						if ( ! webequipe_pdf_search_is_pdf_only_request() ) :
+							the_posts_pagination();
+						endif;
 					else :
 						get_template_part( 'template-parts/content', 'none' );
 					endif;
