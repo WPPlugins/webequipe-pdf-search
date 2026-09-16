@@ -423,6 +423,7 @@ class Public_Display {
 		if ( '' === $search_term ) {
 			$search_term = $this->get_query_string( 'webequipe_pdf_search_term', '' );
 		}
+		$search_term = Database::normalize_search_term( $search_term );
 
 		// Read page number: prioritize 'page' over 'paged' since 'page' works correctly.
 		$paged       = 1;
@@ -643,10 +644,15 @@ class Public_Display {
 	 * @return array{items: array, total: int}
 	 */
 	private function get_pdf_search_results( $search_term, $results_per_page, $paged ) {
+		$settings           = Database::get_settings();
+		$search_term        = Database::normalize_search_term( $search_term );
+		$exact_phrase_match = ! empty( $settings['exact_phrase_match'] );
+
 		$total = Database::search_index(
 			$search_term,
 			array(
-				'count_only' => true,
+				'count_only'         => true,
+				'exact_phrase_match' => $exact_phrase_match,
 			)
 		);
 
@@ -661,8 +667,9 @@ class Public_Display {
 		$items  = Database::search_index(
 			$search_term,
 			array(
-				'limit'  => $results_per_page,
-				'offset' => $offset,
+				'limit'              => $results_per_page,
+				'offset'             => $offset,
+				'exact_phrase_match' => $exact_phrase_match,
 			)
 		);
 
@@ -858,7 +865,7 @@ class Public_Display {
 	 * @return void
 	 */
 	private function render_pagination_output( $query ) {
-		$search_term = get_search_query();
+		$search_term = Database::normalize_search_term( get_search_query() );
 		if ( empty( $search_term ) || strlen( $search_term ) < 2 ) {
 			return;
 		}

@@ -395,6 +395,20 @@ class Admin_Settings {
 
 		// Search Visibility.
 		add_settings_field(
+			'exact_phrase_match',
+			__( 'Exact Phrase Matching', 'webequipe-pdf-search' ),
+			array( $this, 'render_checkbox_field' ),
+			$page,
+			'webequipe_pdf_search_visibility',
+			array(
+				'field'           => 'exact_phrase_match',
+				'layout'          => 'toggle',
+				'row_description' => __( 'Require the complete search phrase to appear in the same word order. Extra spaces are ignored—for example, “annual   financial report” is treated as “annual financial report.”', 'webequipe-pdf-search' ),
+				'label'           => __( 'Require exact phrase matches', 'webequipe-pdf-search' ),
+			)
+		);
+
+		add_settings_field(
 			'default_pdf_visibility_pro',
 			__( 'Default PDF Visibility', 'webequipe-pdf-search' ),
 			array( $this, 'render_default_pdf_visibility_upsell' ),
@@ -590,7 +604,7 @@ class Admin_Settings {
 		}
 
 		// Boolean fields.
-		$boolean_fields = array( 'enable_search', 'show_pdf_icon', 'show_file_size', 'show_page_count', 'show_modified_date', 'show_author', 'show_preview', 'show_summary', 'enable_debug', 'enable_background', 'delete_on_uninstall' );
+		$boolean_fields = array( 'enable_search', 'exact_phrase_match', 'show_pdf_icon', 'show_file_size', 'show_page_count', 'show_modified_date', 'show_author', 'show_preview', 'show_summary', 'enable_debug', 'enable_background', 'delete_on_uninstall' );
 		foreach ( $boolean_fields as $field ) {
 			$sanitized[ $field ] = isset( $input[ $field ] ) ? (bool) $input[ $field ] : false;
 		}
@@ -962,11 +976,12 @@ class Admin_Settings {
 		$label    = isset( $args['label'] ) ? $args['label'] : '';
 
 		if ( 'toggle' === $layout ) {
+			$screen_reader_text = $label ? $label : ( isset( $args['row_description'] ) ? $args['row_description'] : $field );
 			?>
 			<label class="webequipe-pdf-toggle">
 				<input type="checkbox" class="webequipe-pdf-toggle-input" name="webequipe_pdf_search_settings[<?php echo esc_attr( $field ); ?>]" value="1" <?php checked( $value, true ); ?>>
 				<span class="webequipe-pdf-toggle-track" aria-hidden="true"></span>
-				<span class="screen-reader-text"><?php echo esc_html( isset( $args['row_description'] ) ? $args['row_description'] : $field ); ?></span>
+				<span class="screen-reader-text"><?php echo esc_html( $screen_reader_text ); ?></span>
 			</label>
 			<?php
 			return;

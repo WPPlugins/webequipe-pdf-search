@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WebEquipe PDF Search 2.0.0\n"
+"Project-Id-Version: WebEquipe PDF Search 2.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webequipe-pdf-search\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-06-19T06:38:12+00:00\n"
+"POT-Creation-Date: 2026-09-08T06:31:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: webequipe-pdf-search\n"
@@ -560,11 +560,28 @@ msgid "When checked, PDFs will appear in your website's search results. If you u
 msgstr ""
 
 #: admin/views/help-page.php:58
+#: includes/class-admin-settings.php:399
+msgid "Exact Phrase Matching"
+msgstr ""
+
+#: admin/views/help-page.php:59
+msgid "When enabled, PDF results must contain the complete search phrase in the same word order with no unrelated words between its terms. Leading, trailing, and repeated spaces are ignored, so “annual   financial report” is treated as “annual financial report.” This setting applies globally to PDFs in normal WordPress search, PDF-only search, and shortcode search. It is disabled by default to preserve the existing all-words matching behavior."
+msgstr ""
+
+#: includes/class-admin-settings.php:406
+msgid "Require the complete search phrase to appear in the same word order. Extra spaces are ignored—for example, “annual   financial report” is treated as “annual financial report.”"
+msgstr ""
+
+#: includes/class-admin-settings.php:407
+msgid "Require exact phrase matches"
+msgstr ""
+
+#: admin/views/help-page.php:61
 #: includes/class-admin-settings.php:317
 msgid "Maximum File Size"
 msgstr ""
 
-#: admin/views/help-page.php:59
+#: admin/views/help-page.php:62
 msgid "This is the largest PDF file size (in bytes) that the plugin will try to index. The default is 50MB (52,428,800 bytes). If you have very large PDFs, you can increase this number. However, very large files may take a long time to process."
 msgstr ""
 

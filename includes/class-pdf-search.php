@@ -140,13 +140,16 @@ class PDF_Search {
 			return $posts;
 		}
 
-		$search_term = get_search_query();
+		$search_term = Database::normalize_search_term( get_search_query() );
 		if ( empty( $search_term ) || strlen( $search_term ) < 2 ) {
 			return $posts;
 		}
 
+		$settings           = Database::get_settings();
+		$exact_phrase_match = ! empty( $settings['exact_phrase_match'] );
+
 		// Get PDF results.
-		$pdf_results = $this->search_pdfs( $search_term, $query );
+		$pdf_results = $this->search_pdfs( $search_term, $query, $exact_phrase_match );
 
 		// PDF-only requests show indexed PDFs exclusively, so the base set is discarded.
 		$pdf_only = webequipe_pdf_search_is_pdf_only_request();
@@ -274,15 +277,21 @@ class PDF_Search {
 	 *
 	 * @since 1.0.0
 	 * @param string    $search_term Search query.
-	 * @param \WP_Query $query WordPress query object (unused but required by filter signature).
+	 * @param \WP_Query $query              WordPress query object (unused but required by filter signature).
+	 * @param bool      $exact_phrase_match Whether exact phrase matching is enabled.
 	 * @return array Array of post objects
 	 */
-	private function search_pdfs( $search_term, $query ) {
+	private function search_pdfs( $search_term, $query, $exact_phrase_match ) {
 		// Parameter is required by filter signature but unused here.
 		$query = null;
 		unset( $query );
 
-		$results = Database::search_index( $search_term );
+		$results = Database::search_index(
+			$search_term,
+			array(
+				'exact_phrase_match' => $exact_phrase_match,
+			)
+		);
 
 		if ( empty( $results ) ) {
 			return array();
@@ -313,12 +322,12 @@ class PDF_Search {
 			$post->pdf_data        = $result;
 
 			// Generate excerpt with highlighted search terms.
-			$settings       = Database::get_settings();
-			$excerpt_length = $settings['excerpt_length'];
+			$settings            = Database::get_settings();
+			$excerpt_length      = $settings['excerpt_length'];
 			$content_for_excerpt = isset( $result->matched_page_content ) && '' !== trim( (string) $result->matched_page_content )
 				? $result->matched_page_content
 				: $result->pdf_content;
-			$excerpt             = $this->generate_excerpt( $content_for_excerpt, $search_term, $excerpt_length );
+			$excerpt             = $this->generate_excerpt( $content_for_excerpt, $search_term, $excerpt_length, $exact_phrase_match );
 
 			// Build plain-text excerpt with meta prefix for themes that strip HTML (Astra, Divi, etc.).
 			$plain_meta = array();
@@ -348,7 +357,7 @@ class PDF_Search {
 			$post->post_excerpt = $plain_prefix . $plain_excerpt;
 
 			// Build content for themes (e.g. Avada) that read post_content directly.
-			$post->post_content = $this->build_pdf_content( $post, $result, $settings, $search_term );
+			$post->post_content = $this->build_pdf_content( $post, $result, $settings, $search_term, $exact_phrase_match );
 
 			$posts[] = $post;
 		}
@@ -364,10 +373,11 @@ class PDF_Search {
 	 * @param \WP_Post $post        Post object.
 	 * @param object   $pdf_data    Indexed PDF row.
 	 * @param array    $settings    Plugin settings.
-	 * @param string   $search_term Current search query.
+	 * @param string   $search_term       Current search query.
+	 * @param bool     $exact_phrase_match Whether exact phrase matching is enabled.
 	 * @return string HTML content.
 	 */
-	private function build_pdf_content( $post, $pdf_data, $settings, $search_term ) {
+	private function build_pdf_content( $post, $pdf_data, $settings, $search_term, $exact_phrase_match ) {
 		$parts = array();
 
 		// Meta line.
@@ -407,7 +417,7 @@ class PDF_Search {
 
 		// Summary excerpt.
 		if ( ! empty( $settings['show_summary'] ) && $pdf_data && ! empty( $pdf_data->pdf_content ) ) {
-			$excerpt_text = $this->generate_excerpt( $pdf_data->pdf_content, $search_term, (int) $settings['excerpt_length'] );
+			$excerpt_text = $this->generate_excerpt( $pdf_data->pdf_content, $search_term, (int) $settings['excerpt_length'], $exact_phrase_match );
 			if ( '' !== trim( (string) $excerpt_text ) ) {
 				$parts[] = '<div class="webequipe-pdf-excerpt">' . $excerpt_text . '</div>';
 			}
@@ -426,15 +436,22 @@ class PDF_Search {
 	 * @since 1.0.0
 	 * @param string $content PDF content.
 	 * @param string $search_term Search query.
-	 * @param int    $length Excerpt length.
+	 * @param int    $length             Excerpt length.
+	 * @param bool   $exact_phrase_match Whether to highlight the complete phrase.
 	 * @return string Excerpt with highlighted terms
 	 */
-	private function generate_excerpt( $content, $search_term, $length = 200 ) {
+	private function generate_excerpt( $content, $search_term, $length = 200, $exact_phrase_match = false ) {
+		$search_term = Database::normalize_search_term( $search_term );
+
 		// Find first occurrence of search term.
-		$search_words   = explode( ' ', $search_term );
+		$search_words   = $exact_phrase_match ? array( $search_term ) : preg_split( '/\s+/u', $search_term, -1, PREG_SPLIT_NO_EMPTY );
+		$search_words   = is_array( $search_words ) ? $search_words : array();
 		$found_position = false;
 
 		foreach ( $search_words as $word ) {
+			if ( '' === $word ) {
+				continue;
+			}
 			$pos = stripos( $content, $word );
 			if ( false !== $pos ) {
 				$found_position = $pos;
@@ -460,8 +477,11 @@ class PDF_Search {
 
 		// Highlight search terms.
 		foreach ( $search_words as $word ) {
+			if ( '' === $word ) {
+				continue;
+			}
 			$excerpt = preg_replace(
-				'/' . preg_quote( $word, '/' ) . '/i',
+				'/' . preg_quote( $word, '/' ) . '/iu',
 				'<mark>' . esc_html( $word ) . '</mark>',
 				$excerpt
 			);
@@ -704,7 +724,8 @@ class PDF_Search {
 				}
 			}
 			if ( ( '' === trim( (string) $excerpt_text ) ) && $pdf_data && isset( $pdf_data->pdf_content ) && '' !== trim( (string) $pdf_data->pdf_content ) ) {
-				$excerpt_text = $this->generate_excerpt( $pdf_data->pdf_content, get_search_query(), (int) $settings['excerpt_length'] );
+				$search_term  = Database::normalize_search_term( get_search_query() );
+				$excerpt_text = $this->generate_excerpt( $pdf_data->pdf_content, $search_term, (int) $settings['excerpt_length'], ! empty( $settings['exact_phrase_match'] ) );
 			}
 			// Fallback: if still empty but we have content, use start of content so preview always shows.
 			if ( ( '' === trim( (string) $excerpt_text ) ) && $pdf_data && isset( $pdf_data->pdf_content ) && '' !== trim( (string) $pdf_data->pdf_content ) ) {

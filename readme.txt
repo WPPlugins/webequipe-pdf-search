@@ -2,8 +2,8 @@
 Contributors: webequipe, bdsarwar
 Tags: pdf, ocr, pdf search, multilingual, pdf scan
 Requires at least: 6.2
-Tested up to: 7.0
-Stable tag: 2.0.5
+Tested up to: 7.1
+Stable tag: 2.1.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -230,6 +230,10 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 8. Shortcode – copy the [webequipe_pdf_search_form] shortcode with custom attributes and embed a PDF-only search form anywhere on your site.
 
 == Changelog ==
+
+= 2.1.0 =
+* Added: Poppler (`pdftotext`) text extraction when available on the server for better word spacing on PDFs with position-embedded text. Automatically falls back to smalot/pdfparser when Poppler is unavailable or fails for a page.
+* Note: Re-index PDFs uploaded before this update to apply improved spacing where Poppler is available.
 
 = 2.0.5 =
 * Fixed: PDF-only searches (`webequipe_pdf_search=1`) and regular searches now share a single results engine, so paged results no longer repeat rows or drop indexed PDFs.

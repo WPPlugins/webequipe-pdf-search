@@ -261,6 +261,8 @@ class PDF_Indexer {
 
 		wp_clear_scheduled_hook( 'webequipe_pdf_search_index_pages', array( $attachment_id ) );
 
+		PDF_Text_Extractor::reset_job_engine();
+
 		Database::delete_legacy_pdf( $attachment_id );
 		Database::delete_pages_for_post( $attachment_id );
 
@@ -574,20 +576,11 @@ class PDF_Indexer {
 		update_post_meta( $attachment_id, '_webequipe_pdf_indexing_status', 'processing' );
 
 		try {
-			$parser = new Parser();
-			$pdf    = $parser->parseFile( $file_path );
-			$pages  = $pdf->getPages();
-
 			$end_page = min( $page_count, $cursor + $batch - 1 );
 			$indexed  = 0;
 
 			for ( $page_num = $cursor; $page_num <= $end_page; $page_num++ ) {
-				$page_index = $page_num - 1;
-				if ( ! isset( $pages[ $page_index ] ) ) {
-					continue;
-				}
-
-				$text = $pages[ $page_index ]->getText();
+				$text = PDF_Text_Extractor::extract_page_text( $file_path, $page_num );
 				$text = apply_filters( 'webequipe_pdf_search_extracted_content', $text, $attachment_id, $page_num );
 
 				Database::upsert_page( $attachment_id, $page_num, $text );
@@ -611,7 +604,7 @@ class PDF_Indexer {
 			update_post_meta( $attachment_id, self::META_INDEX_CURSOR, $next_cursor );
 
 			if ( $next_cursor > $page_count ) {
-				$this->complete_page_index( $attachment_id, $pdf );
+				$this->complete_page_index( $attachment_id );
 				return;
 			}
 
@@ -634,11 +627,10 @@ class PDF_Indexer {
 	 * Mark indexing complete and store compressed backup meta.
 	 *
 	 * @since 1.2.0
-	 * @param int    $attachment_id Attachment post ID.
-	 * @param object $pdf           Parsed PDF object.
+	 * @param int $attachment_id Attachment post ID.
 	 * @return void
 	 */
-	private function complete_page_index( $attachment_id, $pdf ) {
+	private function complete_page_index( $attachment_id ) {
 		$file       = Database::get_indexed_file( $attachment_id );
 		$text       = Database::get_concatenated_page_content( $attachment_id, 50000 );
 		$page_count = $file ? (int) $file->page_count : 0;
@@ -684,7 +676,8 @@ class PDF_Indexer {
 		do_action( 'webequipe_pdf_search_after_index', $attachment_id, true );
 
 		$filename = $file ? $file->pdf_filename : '';
-		webequipe_pdf_search_log( "Successfully indexed PDF #{$attachment_id} (per-page): {$filename}", 'INFO' );
+		$engine   = PDF_Text_Extractor::get_job_engine();
+		webequipe_pdf_search_log( "Successfully indexed PDF #{$attachment_id} (per-page, {$engine}): {$filename}", 'INFO' );
 	}
 
 	/**

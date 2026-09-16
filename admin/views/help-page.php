@@ -54,6 +54,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 			
 			<h4><?php esc_html_e( 'Enable Search Integration', 'webequipe-pdf-search' ); ?></h4>
 			<p><?php esc_html_e( 'When checked, PDFs will appear in your website\'s search results. If you uncheck this, PDFs will still be indexed but won\'t show up when visitors search your site. We recommend keeping this enabled.', 'webequipe-pdf-search' ); ?></p>
+
+			<h4><?php esc_html_e( 'Exact Phrase Matching', 'webequipe-pdf-search' ); ?></h4>
+			<p><?php esc_html_e( 'When enabled, PDF results must contain the complete search phrase in the same word order with no unrelated words between its terms. Leading, trailing, and repeated spaces are ignored, so “annual   financial report” is treated as “annual financial report.” This setting applies globally to PDFs in normal WordPress search, PDF-only search, and shortcode search. It is disabled by default to preserve the existing all-words matching behavior.', 'webequipe-pdf-search' ); ?></p>
 			
 			<h4><?php esc_html_e( 'Maximum File Size', 'webequipe-pdf-search' ); ?></h4>
 			<p><?php esc_html_e( 'This is the largest PDF file size (in bytes) that the plugin will try to index. The default is 50MB (52,428,800 bytes). If you have very large PDFs, you can increase this number. However, very large files may take a long time to process.', 'webequipe-pdf-search' ); ?></p>

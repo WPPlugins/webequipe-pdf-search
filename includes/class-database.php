@@ -354,6 +354,7 @@ class Database {
 		$defaults = array(
 			'enable_indexing'     => true,
 			'enable_search'       => true,
+			'exact_phrase_match'      => false,
 			'max_file_size'       => 52428800, // 50MB in bytes
 			'excerpt_length'      => 200,
 			'show_pdf_icon'       => true,
@@ -393,6 +394,7 @@ class Database {
 		$defaults = array(
 			'enable_indexing'     => true,
 			'enable_search'       => true,
+			'exact_phrase_match'      => false,
 			'max_file_size'       => 52428800,
 			'excerpt_length'      => 200,
 			'show_pdf_icon'       => true,
@@ -429,6 +431,7 @@ class Database {
 		$boolean_fields = array(
 			'enable_indexing',
 			'enable_search',
+			'exact_phrase_match',
 			'show_pdf_icon',
 			'show_file_size',
 			'show_page_count',
@@ -2942,6 +2945,20 @@ class Database {
 	}
 
 	/**
+	 * Normalize a public PDF search term.
+	 *
+	 * @since 2.1.0
+	 * @param string $search_term Raw search query.
+	 * @return string
+	 */
+	public static function normalize_search_term( $search_term ) {
+		$search_term = wp_strip_all_tags( (string) $search_term );
+		$search_term = preg_replace( '/\s+/u', ' ', $search_term );
+
+		return is_string( $search_term ) ? trim( $search_term ) : '';
+	}
+
+	/**
 	 * Split a search string into non-empty terms.
 	 *
 	 * @since 1.2.0
@@ -3017,25 +3034,22 @@ class Database {
 	 *
 	 * @since 1.2.0
 	 * @param string $search_term Search query.
-	 * @param array  $args {
-	 *     @type int  $limit      Max rows (0 = no limit).
-	 *     @type int  $offset     Row offset.
-	 *     @type bool $count_only Return total match count only.
-	 * }
+	 * @param array  $args Search arguments: limit, offset, count_only, and exact_phrase_match.
 	 * @return int|object[] Total count if count_only; otherwise result rows.
 	 */
 	public static function search_index( $search_term, $args = array() ) {
 		$args = wp_parse_args(
 			$args,
 			array(
-				'limit'      => 0,
-				'offset'     => 0,
-				'count_only' => false,
+				'limit'              => 0,
+				'offset'             => 0,
+				'count_only'         => false,
+				'exact_phrase_match' => false,
 			)
 		);
 
-		$search_term = wp_strip_all_tags( $search_term );
-		$search_term = trim( $search_term );
+		$args['exact_phrase_match'] = (bool) $args['exact_phrase_match'];
+		$search_term                = self::normalize_search_term( $search_term );
 
 		if ( strlen( $search_term ) < 2 ) {
 			return $args['count_only'] ? 0 : array();
@@ -3072,6 +3086,10 @@ class Database {
 	 * @return int|object[]
 	 */
 	private static function search_index_pages( $search_term, $args ) {
+		if ( ! empty( $args['exact_phrase_match'] ) ) {
+			return self::run_pages_exact_phrase_search( $search_term, $args );
+		}
+
 		if ( self::can_use_pages_fulltext_search( $search_term ) ) {
 			$boolean_term = self::prepare_fulltext_boolean_term( $search_term );
 			if ( '' !== $boolean_term ) {
@@ -3102,6 +3120,10 @@ class Database {
 		$legacy_args = $args;
 		if ( $exclude_migrated ) {
 			$legacy_args['exclude_post_ids'] = self::get_completed_per_page_post_ids();
+		}
+
+		if ( ! empty( $legacy_args['exact_phrase_match'] ) ) {
+			return self::run_exact_phrase_search( $search_term, $legacy_args );
 		}
 
 		if ( self::can_use_fulltext_search( $search_term ) ) {
@@ -3302,6 +3324,76 @@ class Database {
 	}
 
 	/**
+	 * Run exact phrase search on pages joined to files.
+	 *
+	 * @since 2.1.0
+	 * @param string $search_term Normalized search phrase.
+	 * @param array  $args        Search arguments.
+	 * @return int|object[]
+	 */
+	private static function run_pages_exact_phrase_search( $search_term, $args ) {
+		global $wpdb;
+
+		$files_table = self::get_files_table_name();
+		$pages_table = self::get_pages_table_name();
+		$posts_table = $wpdb->posts;
+		$phrase_like = '%' . $wpdb->esc_like( $search_term ) . '%';
+
+		if ( $args['count_only'] ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Exact phrase values are escaped and prepared.
+			return (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(DISTINCT f.post_id) FROM %i f
+					INNER JOIN %i pg ON pg.post_id = f.post_id
+					WHERE (f.pdf_title LIKE %s OR pg.page_content LIKE %s)
+					AND EXISTS (SELECT 1 FROM %i WHERE ID = f.post_id AND post_status = %s)
+					AND f.index_status = \'completed\'',
+					$files_table,
+					$pages_table,
+					$phrase_like,
+					$phrase_like,
+					$posts_table,
+					'inherit'
+				)
+			);
+		}
+
+		// Order content matches before title-only rows, then by page number, so deduplication keeps the first matching page.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Exact phrase values are escaped and prepared.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT f.*, pg.page_number AS matched_page_number, pg.page_content AS matched_page_content,
+				pg.page_content AS pdf_content,
+				(CASE
+					WHEN f.pdf_title LIKE %s THEN 100
+					WHEN pg.page_content LIKE %s THEN 50
+					ELSE 0
+				END) AS relevance_score
+				FROM %i f
+				INNER JOIN %i pg ON pg.post_id = f.post_id
+				WHERE (f.pdf_title LIKE %s OR pg.page_content LIKE %s)
+				AND EXISTS (SELECT 1 FROM %i WHERE ID = f.post_id AND post_status = %s)
+				AND f.index_status = \'completed\'
+				ORDER BY relevance_score DESC,
+				(CASE WHEN pg.page_content LIKE %s THEN 1 ELSE 0 END) DESC,
+				pg.page_number ASC',
+				$phrase_like,
+				$phrase_like,
+				$files_table,
+				$pages_table,
+				$phrase_like,
+				$phrase_like,
+				$posts_table,
+				'inherit',
+				$phrase_like
+			),
+			OBJECT
+		);
+
+		return self::dedupe_search_results_by_post( $rows );
+	}
+
+	/**
 	 * Run MATCH ... AGAINST on pages joined to files.
 	 *
 	 * @since 1.2.0
@@ -3453,6 +3545,82 @@ class Database {
 		// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		return self::dedupe_search_results_by_post( $rows );
+	}
+
+	/**
+	 * Run exact phrase search on the legacy single-table index.
+	 *
+	 * @since 2.1.0
+	 * @param string $search_term Normalized search phrase.
+	 * @param array  $args        Search arguments.
+	 * @return int|object[]
+	 */
+	private static function run_exact_phrase_search( $search_term, $args ) {
+		global $wpdb;
+
+		$table_name  = self::get_table_name();
+		$posts_table = $wpdb->posts;
+		$phrase_like = '%' . $wpdb->esc_like( $search_term ) . '%';
+		$exclude     = self::build_exclude_post_ids_sql( isset( $args['exclude_post_ids'] ) ? $args['exclude_post_ids'] : array() );
+
+		if ( $args['count_only'] ) {
+			$count_args = array_merge(
+				array( $table_name, $phrase_like, $phrase_like, $posts_table, 'inherit' ),
+				$exclude['values']
+			);
+			// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Exact phrase values are escaped/prepared; exclude IDs use %d placeholders.
+			$count = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i p
+					WHERE (p.pdf_title LIKE %s OR p.pdf_content LIKE %s)
+					AND EXISTS (SELECT 1 FROM %i WHERE ID = p.post_id AND post_status = %s)' . $exclude['sql'],
+					...$count_args
+				)
+			);
+			// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter
+			return $count;
+		}
+
+		$prepare_args = array_merge(
+			array(
+				$phrase_like,
+				$phrase_like,
+				$table_name,
+				$phrase_like,
+				$phrase_like,
+				$posts_table,
+				'inherit',
+			),
+			$exclude['values']
+		);
+
+		$select_sql = 'SELECT p.*,
+			(CASE
+				WHEN p.pdf_title LIKE %s THEN 100
+				WHEN p.pdf_content LIKE %s THEN 50
+				ELSE 0
+			END) AS relevance_score
+			FROM %i p
+			WHERE (p.pdf_title LIKE %s OR p.pdf_content LIKE %s)
+			AND EXISTS (SELECT 1 FROM %i WHERE ID = p.post_id AND post_status = %s)' . $exclude['sql'] . '
+			ORDER BY relevance_score DESC';
+
+		if ( $args['limit'] > 0 ) {
+			$select_sql    .= ' LIMIT %d OFFSET %d';
+			$prepare_args[] = (int) $args['limit'];
+			$prepare_args[] = max( 0, (int) $args['offset'] );
+		}
+
+		// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Exact phrase values are escaped/prepared; exclude IDs use %d placeholders.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare( $select_sql, ...$prepare_args ),
+			OBJECT
+		);
+		// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter
+
+		return $rows;
 	}
 
 	/**
