@@ -3,7 +3,7 @@ Contributors: webequipe, bdsarwar
 Tags: pdf, ocr, pdf search, multilingual, pdf scan
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 2.1.1
+Stable tag: 2.1.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -230,6 +230,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 8. Shortcode – copy the [webequipe_pdf_search_form] shortcode with custom attributes and embed a PDF-only search form anywhere on your site.
 
 == Changelog ==
+
+= 2.1.2 =
+* Security: Updated the Freemius WordPress SDK to 2.13.5 to include a security patch.
 
 = 2.1.1 =
 * Added: Optional exact phrase matching for PDF searches, with whitespace normalization across mixed, PDF-only, and shortcode search modes.

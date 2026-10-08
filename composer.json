@@ -25,6 +25,22 @@
 		"issues": "https://wordpress.org/support/plugin/webequipe-pdf-search",
 		"source": "https://github.com/webequipe/webequipe-pdf-search"
 	},
+	"repositories": [
+		{
+			"type": "package",
+			"package": {
+				"name": "freemius/wordpress-sdk",
+				"version": "2.13.5",
+				"dist": {
+					"type": "zip",
+					"url": "/var/www/projects/webequipe-pdf-search/sdks/wordpress-sdk-2.13.5.zip"
+				},
+				"autoload": {
+					"files": ["start.php"]
+				}
+			}
+		}
+	],
 	"require": {
 		"php": ">=7.4",
 		"smalot/pdfparser": "^2.12",
