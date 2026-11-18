@@ -3,7 +3,7 @@ Contributors: webequipe, bdsarwar
 Tags: pdf, ocr, pdf search, multilingual, pdf scan
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 2.1.2
+Stable tag: 2.2.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -231,6 +231,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 
 == Changelog ==
 
+= 2.2.0 =
+* Added: Divi 5 Blog module support — indexed PDFs now appear in the Blog module on search results templates that use "Posts For Current Page", with excerpts, highlighted matches and working pagination.
+
 = 2.1.2 =
 * Security: Updated the Freemius WordPress SDK to 2.13.5 to include a security patch.
 
@@ -326,6 +329,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 2.2.0 =
+Indexed PDFs now show in Divi 5 Blog module search results. Recommended if you use Divi 5.
 
 = 2.0.5 =
 Fixes PDF search pagination: results no longer repeat across pages or go missing, and duplicate pagination bars are gone. Recommended for all sites using the PDF-only search form.

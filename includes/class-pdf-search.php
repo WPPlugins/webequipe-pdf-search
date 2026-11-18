@@ -27,6 +27,13 @@ class PDF_Search {
 	private static $rendered_ids = array();
 
 	/**
+	 * Set by merge_pdf_results() when indexed PDFs were merged into the posts it received.
+	 *
+	 * @var bool
+	 */
+	private $pdfs_merged = false;
+
+	/**
 	 * Initialize hooks
 	 *
 	 * @since 1.0.0
@@ -166,6 +173,8 @@ class PDF_Search {
 			return $posts;
 		}
 
+		$this->pdfs_merged = true;
+
 		// WordPress core's prepend_attachment filter prepends the attachment
 		// thumbnail for attachment posts.  Since PDF results are attachments,
 		// this creates a duplicate preview image next to our own.  Remove it
@@ -218,6 +227,39 @@ class PDF_Search {
 		do_action( 'webequipe_pdf_search_after_search', $unique, $query );
 
 		return $unique;
+	}
+
+	/**
+	 * Merge indexed PDFs into a search query built by a page builder after WordPress ran it.
+	 *
+	 * Divi 5's Blog module ("Posts For Current Page") runs its own WP_Query that is not the main
+	 * query while it executes, so the normal hooks skip it. The builder integration re-fetches the
+	 * full native result set and passes it here; this reuses the same merge, sort, pagination and
+	 * marking as the main search. The free plugin records no search analytics, so nothing is
+	 * double-counted.
+	 *
+	 * @since 2.1.3
+	 * @param \WP_Query $query       Finished search query the builder will loop over (must pass should_handle_query()).
+	 * @param array     $posts       Full native result set (page 1 of a capped fetch).
+	 * @param int       $display_ppp Posts per page the builder displays.
+	 * @param int       $page        1-based page the builder displays.
+	 * @return array|null Page slice of merged posts, or null when nothing was merged (caller keeps its own results).
+	 */
+	public function merge_for_builder_query( $query, array $posts, $display_ppp, $page ) {
+		if ( ! ( $query instanceof \WP_Query ) || ! $this->should_handle_query( $query ) ) {
+			return null;
+		}
+
+		$query->set( 'posts_per_page', max( 1, absint( $display_ppp ) ) );
+		$query->set( 'paged', max( 1, absint( $page ) ) );
+
+		$this->pdfs_merged = false;
+		$merged            = $this->merge_pdf_results( $posts, $query );
+		if ( ! $this->pdfs_merged ) {
+			return null;
+		}
+
+		return $this->mark_pdf_results( $merged, $query );
 	}
 
 	/**

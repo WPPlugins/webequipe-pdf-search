@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WebEquipe PDF Search
  * Description: Indexes PDF files and integrates their content into WordPress search results
- * Version: 2.1.2
+ * Version: 2.2.0
  * Author: WebEquipe
  * Plugin URI: https://webequipe.com/pdf-search/
  * Author URI: https://webequipe.com
@@ -42,7 +42,7 @@ if (
  * Current plugin version.
  */
 if ( ! defined( 'WEBEQUIPE_PDF_SEARCH_VERSION' ) ) {
-	define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '2.1.2' );
+	define( 'WEBEQUIPE_PDF_SEARCH_VERSION', '2.2.0' );
 }
 
 /**
@@ -259,6 +259,7 @@ function webequipe_pdf_search_run() {
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-pdf-text-extractor.php';
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-pdf-indexer.php';
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-pdf-search.php';
+	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-divi-integration.php';
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-admin-settings.php';
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-public-display.php';
 	require_once WEBEQUIPE_PDF_SEARCH_DIR . 'includes/class-search-template.php';
@@ -312,7 +313,8 @@ function webequipe_pdf_search_run() {
 		function () {
 			// Initialize classes.
 			new WebEquipe\PDFSearch\PDF_Indexer();
-			new WebEquipe\PDFSearch\PDF_Search();
+			$webequipe_pdf_search = new WebEquipe\PDFSearch\PDF_Search();
+			new WebEquipe\PDFSearch\Divi_Integration( $webequipe_pdf_search );
 			new WebEquipe\PDFSearch\Admin_Settings();
 			new WebEquipe\PDFSearch\Public_Display();
 			new WebEquipe\PDFSearch\Search_Template();
