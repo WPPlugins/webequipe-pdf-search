@@ -10,8 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$webequipe_pdf_admin_pricing_url = \WebEquipe\PDFSearch\Pro_Launch_Banner::get_admin_pricing_url();
-$webequipe_pdf_dashboard_url     = admin_url( 'admin.php?page=webequipe-pdf-search' );
+$webequipe_pdf_admin_pricing_url  = \WebEquipe\PDFSearch\Pro_Launch_Banner::get_admin_pricing_url();
+$webequipe_pdf_dashboard_url      = admin_url( 'admin.php?page=webequipe-pdf-search' );
 $webequipe_pdf_plugin_website_url = \WebEquipe\PDFSearch\Pro_Launch_Banner::get_plugin_website_url();
 
 $webequipe_pdf_pro_features = array(

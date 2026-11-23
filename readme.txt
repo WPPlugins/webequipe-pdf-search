@@ -3,7 +3,7 @@ Contributors: webequipe, bdsarwar
 Tags: pdf, ocr, pdf search, multilingual, pdf scan
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 2.2.0
+Stable tag: 2.2.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -231,6 +231,14 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 
 == Changelog ==
 
+= 2.2.1 =
+* Fix: Mixed WordPress / Elementor search pagination — merge once then slice; honor e-page-*; skip PDF merge on scoped post_type queries (e.g. product).
+* Added: **Search Result Display** tabbed settings with list-layout metadata toggles and live preview.
+* Added: Pro upsell tabs for Card Grid, Compact List, and Table View (disabled with Pro badge).
+* Changed: Display settings migrate from legacy flat toggles into list layout configuration on upgrade.
+* Changed: Help documentation updated for Search Result Display settings.
+* Changed: List-layout display options apply to the shortcode search results. Theme search results keep a fixed excerpt so the theme layout stays intact.
+
 = 2.2.0 =
 * Added: Divi 5 Blog module support — indexed PDFs now appear in the Blog module on search results templates that use "Posts For Current Page", with excerpts, highlighted matches and working pagination.
 
@@ -330,8 +338,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 
 == Upgrade Notice ==
 
-= 2.2.0 =
-Indexed PDFs now show in Divi 5 Blog module search results. Recommended if you use Divi 5.
+= 2.2.1 =
+Fixes pagination on mixed WordPress / Elementor search results so pages no longer repeat or skip results. Recommended for all sites.
+New Search Result Display settings with layout tabs and live preview. Existing display toggles are preserved on upgrade. Recommended update.
 
 = 2.0.5 =
 Fixes PDF search pagination: results no longer repeat across pages or go missing, and duplicate pagination bars are gone. Recommended for all sites using the PDF-only search form.

@@ -33,7 +33,7 @@ function webequipe_pdf_search_set_indexing_time_limit( $seconds ) {
 	$seconds = min( 7200, $seconds );
 
 	if ( function_exists( 'set_time_limit' ) ) {
-		// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- PDF indexing needs extended runtime on shared hosts.
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged -- Indexing needs extended runtime; silence hosts that disable set_time_limit.
 		@set_time_limit( $seconds );
 	}
 }
@@ -331,7 +331,7 @@ function webequipe_pdf_search_add_script_strategy( $handle, $context = '' ) {
  * @return string Modified script tag
  */
 function webequipe_pdf_search_filter_script_tag( $tag, $handle, $src ) {
-	$plugin_handles = array( 'webequipe-pdf-search-admin', 'webequipe-pdf-search-public' );
+	$plugin_handles = array( 'webequipe-pdf-search-admin', 'webequipe-pdf-search-settings', 'webequipe-pdf-search-public' );
 	if ( ! in_array( $handle, $plugin_handles, true ) ) {
 		return $tag;
 	}
@@ -371,7 +371,7 @@ add_filter( 'script_loader_tag', __NAMESPACE__ . '\webequipe_pdf_search_filter_s
  * @return string Modified style tag
  */
 function webequipe_pdf_search_filter_style_tag( $tag, $handle, $href, $media ) {
-	$plugin_handles = array( 'webequipe-pdf-search-admin', 'webequipe-pdf-search-public' );
+	$plugin_handles = array( 'webequipe-pdf-search-admin', 'webequipe-pdf-search-settings', 'webequipe-pdf-search-public' );
 	if ( ! in_array( $handle, $plugin_handles, true ) ) {
 		return $tag;
 	}
@@ -399,6 +399,93 @@ function webequipe_pdf_search_filter_style_tag( $tag, $handle, $href, $media ) {
 	return str_replace( ' rel=', $attr_html . ' rel=', $tag );
 }
 add_filter( 'style_loader_tag', __NAMESPACE__ . '\webequipe_pdf_search_filter_style_tag', 10, 4 );
+
+/**
+ * Search result layout tab slugs shown in settings (includes Pro upsell tabs).
+ *
+ * @since 2.2.0
+ * @return string[]
+ */
+function webequipe_pdf_search_get_result_layout_tab_slugs() {
+	return array( 'list', 'card', 'compact', 'table' );
+}
+
+/**
+ * Layout slugs available in the free plugin.
+ *
+ * @since 2.2.0
+ * @return string[]
+ */
+function webequipe_pdf_search_get_free_result_layout_slugs() {
+	return array( 'list' );
+}
+
+/**
+ * Default list-layout display toggles.
+ *
+ * @since 2.2.0
+ * @return array<string, bool>
+ */
+function webequipe_pdf_search_get_default_layout_display_settings() {
+	return array(
+		'show_pdf_icon'      => true,
+		'show_file_size'     => true,
+		'show_page_count'    => true,
+		'show_modified_date' => false,
+		'show_author'        => false,
+		'show_preview'       => false,
+		'show_summary'       => true,
+	);
+}
+
+/**
+ * Normalize search result layout configuration from settings.
+ *
+ * @since 2.2.0
+ * @param array|null $settings Optional settings array.
+ * @return array{default_layout: string, layouts: array<string, array<string, bool>>}
+ */
+function webequipe_pdf_search_get_search_result_layout_config( $settings = null ) {
+	if ( ! is_array( $settings ) ) {
+		$settings = class_exists( __NAMESPACE__ . '\Database' ) ? Database::get_settings() : array();
+	}
+
+	$layout_defaults = webequipe_pdf_search_get_default_layout_display_settings();
+	$config          = isset( $settings['search_result_layout'] ) && is_array( $settings['search_result_layout'] )
+		? $settings['search_result_layout']
+		: array();
+
+	$raw_list = isset( $config['layouts']['list'] ) && is_array( $config['layouts']['list'] )
+		? $config['layouts']['list']
+		: array();
+
+	$list_settings = $layout_defaults;
+	foreach ( array_keys( $layout_defaults ) as $key ) {
+		if ( array_key_exists( $key, $raw_list ) ) {
+			$list_settings[ $key ] = (bool) $raw_list[ $key ];
+		}
+	}
+
+	return array(
+		'default_layout' => 'list',
+		'layouts'        => array(
+			'list' => $list_settings,
+		),
+	);
+}
+
+/**
+ * Get list-layout display settings for rendering search results.
+ *
+ * @since 2.2.0
+ * @param array|null $settings Optional settings array.
+ * @return array<string, bool>
+ */
+function webequipe_pdf_search_get_list_layout_settings( $settings = null ) {
+	$config = webequipe_pdf_search_get_search_result_layout_config( $settings );
+
+	return isset( $config['layouts']['list'] ) ? $config['layouts']['list'] : webequipe_pdf_search_get_default_layout_display_settings();
+}
 
 // Mark as loaded - must be at end after all function declarations.
 define( 'WEBEQUIPE_PDF_SEARCH_FUNCTIONS_LOADED', true );

@@ -34,6 +34,7 @@ class Public_Display {
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_public_assets' ) );
 		add_shortcode( 'webequipe_pdf_search_form', array( $this, 'render_search_form_shortcode' ) );
 		add_filter( 'query_vars', array( $this, 'register_query_vars' ) );
+		add_filter( 'request', array( $this, 'preserve_static_front_page_for_shortcode_search' ) );
 		add_action( 'pre_get_posts', array( $this, 'set_pdf_search_query_params' ), 999 );
 		add_filter( 'body_class', array( $this, 'add_pdf_search_body_class' ) );
 		// Inject our own pagination UI so it works consistently across themes.
@@ -126,6 +127,81 @@ class Public_Display {
 	}
 
 	/**
+	 * Keep the static front page loading when a shortcode search runs on it.
+	 *
+	 * When a page that contains the search shortcode is set as a static front page,
+	 * the form submits its parameters to the home URL (e.g. ?webequipe_pdf_search_term=...).
+	 * Because those parameters are registered public query vars, they end up in the main
+	 * query. WordPress only treats the bare home URL as the static front page when the
+	 * query contains nothing beyond preview/page/paged/cpage (see WP_Query::get_posts()),
+	 * so the extra params make it fall back to the blog posts index (the archive) and the
+	 * shortcode page never renders.
+	 *
+	 * This removes those params from the *main query vars* only on the bare home request.
+	 * The shortcode reads them straight from $_GET, so search/pagination keep working while
+	 * front-page detection is restored.
+	 *
+	 * @since 2.2.0
+	 * @param array<string, mixed> $query_vars Main query vars resolved from the request.
+	 * @return array<string, mixed>
+	 */
+	public function preserve_static_front_page_for_shortcode_search( $query_vars ) {
+		if ( is_admin() || ! is_array( $query_vars ) ) {
+			return $query_vars;
+		}
+
+		// Only relevant when a static page is used as the front page.
+		if ( 'page' !== get_option( 'show_on_front' ) || ! get_option( 'page_on_front' ) ) {
+			return $query_vars;
+		}
+
+		// Bail unless this is the bare home request: any var that names a specific
+		// object/archive means WordPress is already routing somewhere concrete.
+		$routing_vars = array(
+			'pagename',
+			'name',
+			'page_id',
+			'p',
+			'attachment',
+			'attachment_id',
+			's',
+			'cat',
+			'category_name',
+			'tag',
+			'tag_id',
+			'tax',
+			'taxonomy',
+			'term',
+			'author',
+			'author_name',
+			'm',
+			'year',
+			'monthnum',
+			'day',
+			'feed',
+			'post_type',
+			'error',
+		);
+		foreach ( $routing_vars as $routing_var ) {
+			if ( ! empty( $query_vars[ $routing_var ] ) ) {
+				return $query_vars;
+			}
+		}
+
+		// Drop only the shortcode-search params that would defeat front-page detection.
+		$breaking_vars = array(
+			'webequipe_pdf_search_term',
+			'webequipe_pdf_search_type',
+			'posts_per_page',
+		);
+		foreach ( $breaking_vars as $breaking_var ) {
+			unset( $query_vars[ $breaking_var ] );
+		}
+
+		return $query_vars;
+	}
+
+	/**
 	 * Get a sanitized integer query parameter.
 	 *
 	 * @param string $key    Query key.
@@ -138,6 +214,33 @@ class Public_Display {
 			return $fallback;
 		}
 		return $value;
+	}
+
+	/**
+	 * Resolve the active results page for shortcode / PDF-only searches.
+	 *
+	 * WordPress canonical redirects `?paged=N` on singular Pages to `/page/N/`,
+	 * which sets the `page` query var but clears `$_GET['paged']`. Always fall
+	 * back to query vars so same-page shortcode pagination keeps working.
+	 *
+	 * Priority: GET paged → GET page → query var paged → query var page → 1.
+	 *
+	 * @since 2.2.0
+	 * @return int 1-based page number.
+	 */
+	private function resolve_results_page() {
+		$paged = $this->get_query_int( 'paged', 0 );
+		if ( $paged < 1 ) {
+			$paged = $this->get_query_int( 'page', 0 );
+		}
+		if ( $paged < 1 ) {
+			$paged = absint( get_query_var( 'paged' ) );
+		}
+		if ( $paged < 1 ) {
+			$paged = absint( get_query_var( 'page' ) );
+		}
+
+		return $paged > 0 ? $paged : 1;
 	}
 
 	/**
@@ -250,22 +353,7 @@ class Public_Display {
 		$results_per_page = $this->get_query_int( 'posts_per_page', 10 );
 		$results_per_page = $results_per_page > 0 ? $results_per_page : 10;
 
-		$paged = 1;
-		// Prioritize 'paged' for search pagination; fall back to 'page'.
-		$paged_param = $this->get_query_int( 'paged', 0 );
-		$page_param  = $this->get_query_int( 'page', 0 );
-		if ( $paged_param > 0 ) {
-			$paged = $paged_param;
-		} elseif ( $page_param > 0 ) {
-			$paged = $page_param;
-		} else {
-			$paged = get_query_var( 'paged' );
-			if ( empty( $paged ) ) {
-				$paged = get_query_var( 'page' );
-			}
-			$paged = absint( $paged );
-		}
-		$paged = $paged > 0 ? $paged : 1;
+		$paged = $this->resolve_results_page();
 
 		// Get our paginated PDF results.
 		$results_data = $this->get_pdf_search_results( $search_term, $results_per_page, $paged );
@@ -333,22 +421,7 @@ class Public_Display {
 
 		// Only limit if we have more posts than requested.
 		if ( count( $posts ) > $results_per_page ) {
-			$paged       = 1;
-			$paged_param = $this->get_query_int( 'paged', 0 );
-			$page_param  = $this->get_query_int( 'page', 0 );
-			if ( $paged_param > 0 ) {
-				$paged = $paged_param;
-			} elseif ( $page_param > 0 ) {
-				$paged = $page_param;
-			} else {
-				$paged = get_query_var( 'paged' );
-				if ( empty( $paged ) ) {
-					$paged = get_query_var( 'page' );
-				}
-				$paged = absint( $paged );
-			}
-			$paged = $paged > 0 ? $paged : 1;
-
+			$paged  = $this->resolve_results_page();
 			$offset = ( $paged - 1 ) * $results_per_page;
 			$posts  = array_slice( $posts, $offset, $results_per_page );
 
@@ -360,25 +433,6 @@ class Public_Display {
 
 		return $posts;
 	}
-
-	/**
-	 * Check if theme has a search page/template.
-	 *
-	 * @since 1.0.0
-	 * @return bool True if search page exists
-	 */
-	private function has_search_page() {
-		// Check if search template exists in theme.
-		$search_template = locate_template( array( 'search.php', 'search-*.php' ) );
-		if ( ! empty( $search_template ) ) {
-			return true;
-		}
-
-		// Check if WordPress search is enabled (it always is, but some themes might disable it).
-		// WordPress always supports ?s= parameter, so we assume search is available.
-		return true;
-	}
-
 
 	/**
 	 * Render search form shortcode
@@ -405,13 +459,9 @@ class Public_Display {
 
 		$show_results = filter_var( $atts['show_results'], FILTER_VALIDATE_BOOLEAN );
 
-		// Read results_per_page: from URL if on search page, otherwise from shortcode.
-		if ( is_search() ) {
-			$results_per_page = $this->get_query_int( 'posts_per_page', 0 );
-			if ( $results_per_page < 1 ) {
-				$results_per_page = absint( $atts['results_per_page'] );
-			}
-		} else {
+		// A positive posts_per_page query value overrides the shortcode attribute.
+		$results_per_page = $this->get_query_int( 'posts_per_page', 0 );
+		if ( $results_per_page < 1 ) {
 			$results_per_page = absint( $atts['results_per_page'] );
 		}
 
@@ -425,23 +475,7 @@ class Public_Display {
 		}
 		$search_term = Database::normalize_search_term( $search_term );
 
-		// Read page number: prioritize 'page' over 'paged' since 'page' works correctly.
-		$paged       = 1;
-		$paged_param = $this->get_query_int( 'paged', 0 );
-		$page_param  = $this->get_query_int( 'page', 0 );
-		if ( $paged_param > 0 ) {
-			$paged = $paged_param;
-		} elseif ( $page_param > 0 ) {
-			$paged = $page_param;
-		} elseif ( is_search() ) {
-			// On search page, also check get_query_var.
-			$paged = get_query_var( 'paged' );
-			if ( empty( $paged ) ) {
-				$paged = get_query_var( 'page' );
-			}
-			$paged = absint( $paged );
-		}
-		$paged = $paged > 0 ? $paged : 1;
+		$paged = $this->resolve_results_page();
 
 		// Get search type from URL or use shortcode default.
 		// On search page, check for PDF-only flag.
@@ -452,12 +486,10 @@ class Public_Display {
 			$search_type       = '' !== $search_type_param ? sanitize_key( $search_type_param ) : $atts['search_type'];
 		}
 
-		// Determine form action: use search page if available, otherwise same page.
-		$use_search_page = $this->has_search_page();
-		$form_action     = $use_search_page ? home_url( '/' ) : '';
-		if ( empty( $form_action ) && $post instanceof \WP_Post ) {
-			$form_action = get_permalink( $post->ID );
-		}
+		// Always keep shortcode searches on the shortcode page so results render inline
+		// (via webequipe_pdf_search_term) instead of redirecting to the search archive.
+		$use_search_page = false;
+		$form_action     = ( $post instanceof \WP_Post && is_singular() ) ? get_permalink( $post->ID ) : '';
 		if ( empty( $form_action ) ) {
 			$form_action = home_url( '/' );
 		}
@@ -550,7 +582,8 @@ class Public_Display {
 			return '<div class="webequipe-pdf-no-results">' . esc_html__( 'No PDF results found.', 'webequipe-pdf-search' ) . '</div>';
 		}
 
-		$settings = Database::get_settings();
+		$settings        = Database::get_settings();
+		$layout_settings = webequipe_pdf_search_get_list_layout_settings( $settings );
 		ob_start();
 		?>
 		<div class="webequipe-pdf-results">
@@ -567,7 +600,7 @@ class Public_Display {
 					<li class="webequipe-pdf-result">
 						<h3 class="webequipe-pdf-title">
 							<span class="webequipe-pdf-title-line">
-								<?php if ( ! empty( $settings['show_pdf_icon'] ) ) : ?>
+								<?php if ( ! empty( $layout_settings['show_pdf_icon'] ) ) : ?>
 									<?php $icon = webequipe_pdf_search_get_icon(); ?>
 									<?php if ( $icon ) : ?>
 										<span class="webequipe-pdf-icon webequipe-pdf-icon--inline"><?php echo wp_kses_post( $icon ); ?></span>
@@ -580,6 +613,17 @@ class Public_Display {
 						</h3>
 						<?php echo wp_kses_post( $this->render_pdf_meta_line( $post, $pdf_data, $settings ) ); ?>
 						<?php echo wp_kses_post( $this->render_pdf_preview( $post, $settings ) ); ?>
+						<?php
+						echo wp_kses(
+							$this->render_pdf_summary( $pdf_data, $search_term, $settings ),
+							array(
+								'div'  => array(
+									'class' => true,
+								),
+								'mark' => array(),
+							)
+						);
+						?>
 					</li>
 				<?php endforeach; ?>
 			</ul>
@@ -605,7 +649,11 @@ class Public_Display {
 						'posts_per_page'            => $results_per_page,
 						'webequipe_pdf_search_type' => $search_type,
 					);
-					$format   = '?paged=%#%';
+					// Prefer pretty /page/N/ on singular Pages — matches WP canonical
+					// redirects from ?paged=N and keeps query-var resolution working.
+					$format = get_option( 'permalink_structure' )
+						? user_trailingslashit( 'page/%#%', 'single_paged' )
+						: '?paged=%#%';
 
 					$pagination = paginate_links(
 						array(
@@ -689,9 +737,10 @@ class Public_Display {
 	 * @return string
 	 */
 	private function render_pdf_meta_line( $post, $pdf_data, $settings ) {
-		$meta_items = array();
+		$layout_settings = webequipe_pdf_search_get_list_layout_settings( $settings );
+		$meta_items      = array();
 
-		if ( ! empty( $settings['show_author'] ) && $settings['show_author'] ) {
+		if ( ! empty( $layout_settings['show_author'] ) ) {
 			$author_id = (int) $post->post_author;
 			if ( $author_id > 0 ) {
 				$author_name = get_the_author_meta( 'display_name', $author_id );
@@ -701,21 +750,21 @@ class Public_Display {
 			}
 		}
 
-		if ( ! empty( $settings['show_file_size'] ) && $settings['show_file_size'] && isset( $pdf_data->pdf_filesize ) ) {
+		if ( ! empty( $layout_settings['show_file_size'] ) && isset( $pdf_data->pdf_filesize ) ) {
 			$file_size = size_format( (int) $pdf_data->pdf_filesize );
 			if ( $file_size ) {
 				$meta_items[] = '<span class="webequipe-pdf-meta-item">' . esc_html__( 'Size', 'webequipe-pdf-search' ) . ': ' . esc_html( $file_size ) . '</span>';
 			}
 		}
 
-		if ( ! empty( $settings['show_page_count'] ) && $settings['show_page_count'] && isset( $pdf_data->page_count ) ) {
+		if ( ! empty( $layout_settings['show_page_count'] ) && isset( $pdf_data->page_count ) ) {
 			$page_count = (int) $pdf_data->page_count;
 			if ( $page_count > 0 ) {
 				$meta_items[] = '<span class="webequipe-pdf-meta-item">' . esc_html__( 'Page', 'webequipe-pdf-search' ) . ': ' . esc_html( $page_count ) . '</span>';
 			}
 		}
 
-		if ( ! empty( $settings['show_modified_date'] ) && $settings['show_modified_date'] ) {
+		if ( ! empty( $layout_settings['show_modified_date'] ) ) {
 			$date_value = get_the_modified_date( '', $post->ID );
 			if ( $date_value ) {
 				$meta_items[] = '<span class="webequipe-pdf-meta-item">' . esc_html__( 'Date', 'webequipe-pdf-search' ) . ': ' . esc_html( $date_value ) . '</span>';
@@ -739,7 +788,8 @@ class Public_Display {
 	 * @return string
 	 */
 	private function render_pdf_preview( $post, $settings ) {
-		if ( empty( $settings['show_preview'] ) || true !== $settings['show_preview'] ) {
+		$layout_settings = webequipe_pdf_search_get_list_layout_settings( $settings );
+		if ( empty( $layout_settings['show_preview'] ) ) {
 			return '';
 		}
 
@@ -754,6 +804,115 @@ class Public_Display {
 	}
 
 	/**
+	 * Render summary/excerpt for a shortcode PDF result.
+	 *
+	 * @since 2.2.0
+	 * @param object $pdf_data    Indexed PDF row (may include matched_page_content).
+	 * @param string $search_term Search query.
+	 * @param array  $settings    Plugin settings.
+	 * @return string
+	 */
+	private function render_pdf_summary( $pdf_data, $search_term, $settings ) {
+		$layout_settings = webequipe_pdf_search_get_list_layout_settings( $settings );
+		if ( empty( $layout_settings['show_summary'] ) ) {
+			return '';
+		}
+
+		$excerpt_source = '';
+		if ( is_object( $pdf_data ) ) {
+			if ( isset( $pdf_data->matched_page_content ) && '' !== trim( (string) $pdf_data->matched_page_content ) ) {
+				$excerpt_source = (string) $pdf_data->matched_page_content;
+			} elseif ( isset( $pdf_data->pdf_content ) && '' !== trim( (string) $pdf_data->pdf_content ) ) {
+				$excerpt_source = (string) $pdf_data->pdf_content;
+			}
+		}
+
+		if ( '' === trim( $excerpt_source ) ) {
+			return '<div class="webequipe-pdf-excerpt">' . esc_html__( 'PDF document.', 'webequipe-pdf-search' ) . '</div>';
+		}
+
+		$length       = isset( $settings['excerpt_length'] ) ? (int) $settings['excerpt_length'] : 200;
+		$excerpt_text = $this->generate_shortcode_excerpt(
+			$excerpt_source,
+			$search_term,
+			$length,
+			! empty( $settings['exact_phrase_match'] )
+		);
+		if ( '' === trim( (string) $excerpt_text ) ) {
+			return '<div class="webequipe-pdf-excerpt">' . esc_html__( 'PDF document.', 'webequipe-pdf-search' ) . '</div>';
+		}
+
+		return '<div class="webequipe-pdf-excerpt">' . $excerpt_text . '</div>';
+	}
+
+	/**
+	 * Build a highlighted excerpt snippet for shortcode results.
+	 *
+	 * @since 2.2.0
+	 * @param string $content             Source text.
+	 * @param string $search_term         Search query.
+	 * @param int    $length              Max excerpt length.
+	 * @param bool   $exact_phrase_match  Whether to highlight the complete phrase.
+	 * @return string
+	 */
+	private function generate_shortcode_excerpt( $content, $search_term, $length = 200, $exact_phrase_match = false ) {
+		$content = wp_strip_all_tags( (string) $content );
+		$content = preg_replace( '/\s+/', ' ', trim( $content ) );
+		if ( '' === $content ) {
+			return '';
+		}
+
+		$length         = max( 1, (int) $length );
+		$search_term    = trim( (string) $search_term );
+		$search_words   = $exact_phrase_match ? array( $search_term ) : preg_split( '/\s+/', $search_term );
+		$found_position = false;
+
+		if ( is_array( $search_words ) ) {
+			foreach ( $search_words as $word ) {
+				if ( '' === $word ) {
+					continue;
+				}
+				$pos = stripos( $content, $word );
+				if ( false !== $pos ) {
+					$found_position = $pos;
+					break;
+				}
+			}
+		}
+
+		if ( false === $found_position ) {
+			$found_position = 0;
+		}
+
+		$start   = max( 0, (int) $found_position - (int) floor( $length / 2 ) );
+		$excerpt = substr( $content, $start, $length );
+
+		if ( $start > 0 ) {
+			$excerpt = '...' . $excerpt;
+		}
+		if ( strlen( $content ) > $start + $length ) {
+			$excerpt .= '...';
+		}
+
+		$excerpt = esc_html( $excerpt );
+
+		if ( is_array( $search_words ) ) {
+			foreach ( $search_words as $word ) {
+				if ( '' === $word ) {
+					continue;
+				}
+				$excerpt = preg_replace(
+					'/' . preg_quote( esc_html( $word ), '/' ) . '/i',
+					'<mark>$0</mark>',
+					$excerpt
+				);
+			}
+		}
+
+		return $excerpt;
+	}
+
+	/**
 	 * Add body class for PDF-only searches.
 	 *
 	 * @since 1.0.0
@@ -764,13 +923,11 @@ class Public_Display {
 		if ( is_search() && $this->is_pdf_only_search() ) {
 			$classes[] = 'webequipe-pdf-search-active';
 		}
-		// When "Display PDF thumbnail preview" is off on search, themes (e.g. Avada) may still
-		// show the featured image via their own template. This class allows CSS to hide it.
+		// The list-layout display toggles are shortcode-only; the theme search archive never
+		// renders the PDF preview thumbnail. This class lets CSS hide any featured image the
+		// theme (e.g. Avada) would otherwise show for the PDF attachment.
 		if ( is_search() && ! is_admin() ) {
-			$settings = \WebEquipe\PDFSearch\Database::get_settings();
-			if ( empty( $settings['show_preview'] ) || true !== $settings['show_preview'] ) {
-				$classes[] = 'webequipe-pdf-preview-off';
-			}
+			$classes[] = 'webequipe-pdf-preview-off';
 		}
 		return $classes;
 	}
@@ -874,22 +1031,7 @@ class Public_Display {
 		$results_per_page = $this->get_query_int( 'posts_per_page', 10 );
 		$results_per_page = $results_per_page > 0 ? $results_per_page : 10;
 
-		$paged = 1;
-		// Prioritize 'paged' for search pagination; fall back to 'page'.
-		$paged_param = $this->get_query_int( 'paged', 0 );
-		$page_param  = $this->get_query_int( 'page', 0 );
-		if ( $paged_param > 0 ) {
-			$paged = $paged_param;
-		} elseif ( $page_param > 0 ) {
-			$paged = $page_param;
-		} else {
-			$paged = get_query_var( 'paged' );
-			if ( empty( $paged ) ) {
-				$paged = get_query_var( 'page' );
-			}
-			$paged = absint( $paged );
-		}
-		$paged = $paged > 0 ? $paged : 1;
+		$paged = $this->resolve_results_page();
 
 		// Get total count from query.
 		$total_pages = (int) $query->max_num_pages;

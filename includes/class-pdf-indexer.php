@@ -130,7 +130,6 @@ class PDF_Indexer {
 				Database::set_index_error( $attachment_id, __( 'File size exceeds maximum allowed size.', 'webequipe-pdf-search' ) );
 				return;
 			}
-
 		}
 
 		$this->index_pdf( $attachment_id );
@@ -220,7 +219,7 @@ class PDF_Indexer {
 			return false;
 		}
 
-		$previous_sync      = $this->sync_page_indexing;
+		$previous_sync            = $this->sync_page_indexing;
 		$this->sync_page_indexing = $bulk_reindex;
 
 		if ( ! class_exists( 'Smalot\PdfParser\Parser' ) ) {
@@ -246,11 +245,13 @@ class PDF_Indexer {
 
 		$filesize = filesize( $file_path );
 		if ( $bulk_reindex && $this->should_queue_bulk_pdf_for_background( $filesize, $settings ) ) {
-			$queued = $this->queue_pdf_for_background_indexing( $attachment_id, $file_path );
+			$queued                   = $this->queue_pdf_for_background_indexing( $attachment_id, $file_path );
 			$this->sync_page_indexing = $previous_sync;
 			return $queued;
 		}
 
+		// Local attachment path from get_attached_file(); only the first 4 bytes are needed for the PDF magic header.
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local filesystem path, not a remote URL.
 		$raw    = file_get_contents( $file_path, false, null, 0, 4 );
 		$header = ( false !== $raw && strlen( $raw ) >= 4 ) ? substr( $raw, 0, 4 ) : false;
 		if ( false === $header || '%PDF' !== $header ) {
@@ -525,7 +526,7 @@ class PDF_Indexer {
 	 * @return int Number of attachments processed.
 	 */
 	public function resume_stalled_jobs( $limit = 3 ) {
-		$limit   = max( 1, min( 10, (int) $limit ) );
+		$limit    = max( 1, min( 10, (int) $limit ) );
 		$post_ids = Database::get_stalled_indexing_post_ids( $limit );
 		$resumed  = 0;
 
@@ -717,14 +718,14 @@ class PDF_Indexer {
 	 */
 	public function reindex_all( $offset = 0, $limit = 10, $pending_only = false ) {
 		$results = array(
-			'success'          => 0,
-			'failed'           => 0,
-			'queued'           => 0,
-			'errors'           => array(),
-			'batch_count'      => 0,
-			'total_pdfs'       => 0,
-			'has_more'         => false,
-			'current_post_id'  => 0,
+			'success'               => 0,
+			'failed'                => 0,
+			'queued'                => 0,
+			'errors'                => array(),
+			'batch_count'           => 0,
+			'total_pdfs'            => 0,
+			'has_more'              => false,
+			'current_post_id'       => 0,
 			'remaining_not_indexed' => 0,
 		);
 
@@ -736,9 +737,9 @@ class PDF_Indexer {
 		$total   = count( $all_ids );
 		$slice   = array_slice( $all_ids, $offset, $limit );
 
-		$results['batch_count']           = count( $slice );
-		$results['total_pdfs']            = $total;
-		$results['has_more'] = ( $offset + count( $slice ) ) < $total;
+		$results['batch_count'] = count( $slice );
+		$results['total_pdfs']  = $total;
+		$results['has_more']    = ( $offset + count( $slice ) ) < $total;
 
 		foreach ( $slice as $attachment_id ) {
 			$results['current_post_id'] = $attachment_id;

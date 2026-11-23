@@ -84,9 +84,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<p><?php esc_html_e( 'Only text-based PDFs can be indexed and searched. Image-based PDFs (for example, scanned documents saved as pictures) do not contain extractable text and cannot be parsed. The plugin marks them as Error with guidance to upload a text-based PDF instead.', 'webequipe-pdf-search' ); ?></p>
 			<p><?php esc_html_e( 'If a PDF has both text-based pages and image-based pages, indexing succeeds and search covers the text-based pages only. You will see an Indexed status with a warning that lists how many pages could not be parsed.', 'webequipe-pdf-search' ); ?></p>
 
-			<h3><?php esc_html_e( 'Search Display Options', 'webequipe-pdf-search' ); ?></h3>
-			<p><?php esc_html_e( 'These settings control how PDF results appear in your search results:', 'webequipe-pdf-search' ); ?></p>
-			
+			<h3><?php esc_html_e( 'Search Result Display', 'webequipe-pdf-search' ); ?></h3>
+			<p><?php esc_html_e( 'These settings control how PDF results appear in search. Use the List layout tab to choose which metadata appears on each result. Card Grid, Compact List, and Table View are available in PDF Search Pro.', 'webequipe-pdf-search' ); ?></p>
+
+			<h4><?php esc_html_e( 'Default Result Layout', 'webequipe-pdf-search' ); ?></h4>
+			<p><?php esc_html_e( 'List is used for all PDF search results in the free plugin. Upgrade to Pro to use Card Grid, Compact List, or Table View layouts.', 'webequipe-pdf-search' ); ?></p>
+
+			<h4><?php esc_html_e( 'List layout display options', 'webequipe-pdf-search' ); ?></h4>
+			<p><?php esc_html_e( 'Toggle PDF icon, file size, number of pages, last updated date, author, preview thumbnail, and summary text for list-style results. A live preview updates as you change options.', 'webequipe-pdf-search' ); ?></p>
+
 			<h4><?php esc_html_e( 'Show PDF Icon', 'webequipe-pdf-search' ); ?></h4>
 			<p><?php esc_html_e( 'When checked, a PDF icon will appear next to PDF results in search results. This helps visitors identify which results are PDF files. We recommend keeping this enabled.', 'webequipe-pdf-search' ); ?></p>
 			
@@ -103,12 +109,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<p><?php esc_html_e( 'When checked, a PDF thumbnail preview will be shown under the meta line in search results (if WordPress has generated a preview image).', 'webequipe-pdf-search' ); ?></p>
 			<p><?php esc_html_e( 'Some themes (e.g. Avada Classic) use their own search results layout and may still show a featured image. When this option is unchecked, the plugin adds the body class webequipe-pdf-preview-off on the search page and includes CSS to hide the theme’s post card image for PDF results. If the image still appears, add custom CSS in your theme (e.g. Avada → Theme Options → Custom CSS) targeting your theme’s post card image when body has class webequipe-pdf-preview-off.', 'webequipe-pdf-search' ); ?></p>
 
-			<h3><?php esc_html_e( 'Customizing the Search Results List', 'webequipe-pdf-search' ); ?></h3>
-			<p><?php esc_html_e( 'You can control what appears in each PDF search result by using the "Search Display Options" settings (icon, file size, number of pages, last updated date, and preview).', 'webequipe-pdf-search' ); ?></p>
+			<h3><?php esc_html_e( 'Customizing Search Results', 'webequipe-pdf-search' ); ?></h3>
+			<p><?php esc_html_e( 'Use the Search Result Display settings to control metadata shown on each PDF result in the list layout.', 'webequipe-pdf-search' ); ?></p>
 			<p><?php esc_html_e( 'Some themes escape search excerpts as plain text (for example HashThemes Total, which runs esc_html() on the result snippet). For Total, the plugin prints PDF meta and highlighted excerpts as HTML on the default search page, while keeping the theme’s header, sidebar, and pagination. The plugin shortcode search page always renders HTML itself, so it is not affected.', 'webequipe-pdf-search' ); ?></p>
 
 			<h4><?php esc_html_e( 'Default Layout', 'webequipe-pdf-search' ); ?></h4>
-			<p><?php esc_html_e( 'Each PDF result: title (with icon), then meta line (e.g. Author, Size, Page, Date), then optional preview and summary.', 'webequipe-pdf-search' ); ?></p>
+			<p><?php esc_html_e( 'Each PDF result: title (with optional icon), then meta line (e.g. Author, Size, Page, Date), then optional preview and summary.', 'webequipe-pdf-search' ); ?></p>
 
 			<h4><?php esc_html_e( 'Styling with CSS', 'webequipe-pdf-search' ); ?></h4>
 			<p><?php esc_html_e( 'To match your theme, add overrides in Appearance → Customize → Additional CSS. For the full list of CSS classes (form and results), see the shortcode section below.', 'webequipe-pdf-search' ); ?></p>

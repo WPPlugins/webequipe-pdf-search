@@ -323,7 +323,7 @@ class Database {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Completed per-page index count.
 		$completed_count = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM %i WHERE index_status = %s",
+				'SELECT COUNT(*) FROM %i WHERE index_status = %s',
 				$files_table,
 				'completed'
 			)
@@ -352,26 +352,24 @@ class Database {
 	 */
 	public static function set_default_options() {
 		$defaults = array(
-			'enable_indexing'     => true,
-			'enable_search'       => true,
+			'enable_indexing'         => true,
+			'enable_search'           => true,
 			'exact_phrase_match'      => false,
-			'max_file_size'       => 52428800, // 50MB in bytes
-			'excerpt_length'      => 200,
-			'show_pdf_icon'       => true,
-			'show_file_size'      => true,
-			'show_page_count'     => true,
-			'show_date'           => false,
-			'show_modified_date'  => false,
-			'show_author'         => false,
-			'show_preview'        => false,
-			'show_summary'        => true,
-			'enable_debug'        => false,
-			'memory_limit'        => '256M',
-			'processing_timeout'  => 60,
-			'enable_background'   => true,
-			'delete_on_uninstall' => false,
-			'pdf_icon_type'       => 'svg',
-			'css_class_prefix'    => 'webequipe-pdf',
+			'max_file_size'           => 52428800, // 50MB in bytes
+			'excerpt_length'          => 200,
+			'search_result_layout'    => array(
+				'default_layout' => 'list',
+				'layouts'        => array(
+					'list' => webequipe_pdf_search_get_default_layout_display_settings(),
+				),
+			),
+			'enable_debug'            => false,
+			'memory_limit'            => '256M',
+			'processing_timeout'      => 60,
+			'enable_background'       => true,
+			'delete_on_uninstall'     => false,
+			'pdf_icon_type'           => 'svg',
+			'css_class_prefix'        => 'webequipe-pdf',
 			'batch_size'              => 10,
 			'cron_schedule'           => 'hourly',
 			'max_page_content_length' => 0,
@@ -392,26 +390,24 @@ class Database {
 	 */
 	public static function get_settings() {
 		$defaults = array(
-			'enable_indexing'     => true,
-			'enable_search'       => true,
+			'enable_indexing'         => true,
+			'enable_search'           => true,
 			'exact_phrase_match'      => false,
-			'max_file_size'       => 52428800,
-			'excerpt_length'      => 200,
-			'show_pdf_icon'       => true,
-			'show_file_size'      => true,
-			'show_page_count'     => true,
-			'show_date'           => false,
-			'show_modified_date'  => false,
-			'show_author'         => false,
-			'show_preview'        => false,
-			'show_summary'        => true,
-			'enable_debug'        => false,
-			'memory_limit'        => '256M',
-			'processing_timeout'  => 60,
-			'enable_background'   => true,
-			'delete_on_uninstall' => false,
-			'pdf_icon_type'       => 'svg',
-			'css_class_prefix'    => 'webequipe-pdf',
+			'max_file_size'           => 52428800,
+			'excerpt_length'          => 200,
+			'search_result_layout'    => array(
+				'default_layout' => 'list',
+				'layouts'        => array(
+					'list' => webequipe_pdf_search_get_default_layout_display_settings(),
+				),
+			),
+			'enable_debug'            => false,
+			'memory_limit'            => '256M',
+			'processing_timeout'      => 60,
+			'enable_background'       => true,
+			'delete_on_uninstall'     => false,
+			'pdf_icon_type'           => 'svg',
+			'css_class_prefix'        => 'webequipe-pdf',
 			'batch_size'              => 10,
 			'cron_schedule'           => 'hourly',
 			'max_page_content_length' => 0,
@@ -427,19 +423,17 @@ class Database {
 			update_option( 'webequipe_pdf_search_settings', $settings );
 		}
 
-		// Normalize boolean-like settings to real booleans so checks like if ( $settings['show_pdf_icon'] ) work reliably.
+		if ( self::maybe_migrate_search_result_layout_settings( $settings ) ) {
+			update_option( 'webequipe_pdf_search_settings', $settings );
+		}
+
+		$settings['search_result_layout'] = webequipe_pdf_search_get_search_result_layout_config( $settings );
+
+		// Normalize boolean-like settings to real booleans.
 		$boolean_fields = array(
 			'enable_indexing',
 			'enable_search',
 			'exact_phrase_match',
-			'show_pdf_icon',
-			'show_file_size',
-			'show_page_count',
-			'show_date',
-			'show_modified_date',
-			'show_author',
-			'show_preview',
-			'show_summary',
 			'enable_debug',
 			'enable_background',
 			'delete_on_uninstall',
@@ -452,6 +446,62 @@ class Database {
 		}
 
 		return $settings;
+	}
+
+	/**
+	 * Migrate legacy flat display toggles into list layout configuration.
+	 *
+	 * @since 2.2.0
+	 * @param array $settings Settings array (passed by reference).
+	 * @return bool Whether settings were changed.
+	 */
+	private static function maybe_migrate_search_result_layout_settings( array &$settings ) {
+		$legacy_keys = array(
+			'show_pdf_icon',
+			'show_file_size',
+			'show_page_count',
+			'show_modified_date',
+			'show_author',
+			'show_preview',
+			'show_summary',
+		);
+
+		$has_legacy = false;
+		foreach ( $legacy_keys as $key ) {
+			if ( array_key_exists( $key, $settings ) ) {
+				$has_legacy = true;
+				break;
+			}
+		}
+
+		$has_layout = isset( $settings['search_result_layout']['layouts']['list'] )
+			&& is_array( $settings['search_result_layout']['layouts']['list'] );
+
+		if ( $has_layout && ! $has_legacy ) {
+			return false;
+		}
+
+		$list_settings = webequipe_pdf_search_get_default_layout_display_settings();
+
+		if ( $has_legacy ) {
+			foreach ( $legacy_keys as $key ) {
+				if ( array_key_exists( $key, $settings ) ) {
+					$list_settings[ $key ] = (bool) $settings[ $key ];
+					unset( $settings[ $key ] );
+				}
+			}
+		}
+
+		unset( $settings['show_date'] );
+
+		$settings['search_result_layout'] = array(
+			'default_layout' => 'list',
+			'layouts'        => array(
+				'list' => $list_settings,
+			),
+		);
+
+		return true;
 	}
 
 	/**
@@ -505,8 +555,8 @@ class Database {
 		}
 
 		if ( 0 === $max_length ) {
-			$settings    = self::get_settings();
-			$max_length  = isset( $settings['max_page_content_length'] ) ? (int) $settings['max_page_content_length'] : 0;
+			$settings   = self::get_settings();
+			$max_length = isset( $settings['max_page_content_length'] ) ? (int) $settings['max_page_content_length'] : 0;
 		}
 
 		if ( $max_length > 0 && strlen( $text ) > $max_length ) {
@@ -563,17 +613,17 @@ class Database {
 		}
 
 		$defaults = array(
-			'post_id'        => 0,
-			'pdf_title'      => '',
-			'pdf_url'        => '',
-			'pdf_filename'   => '',
-			'pdf_filesize'   => 0,
-			'page_count'     => 0,
-			'pages_indexed'  => 0,
-			'index_status'   => 'pending',
-			'error_message'  => '',
-			'indexed_date'   => current_time( 'mysql' ),
-			'last_modified'  => current_time( 'mysql' ),
+			'post_id'       => 0,
+			'pdf_title'     => '',
+			'pdf_url'       => '',
+			'pdf_filename'  => '',
+			'pdf_filesize'  => 0,
+			'page_count'    => 0,
+			'pages_indexed' => 0,
+			'index_status'  => 'pending',
+			'error_message' => '',
+			'indexed_date'  => current_time( 'mysql' ),
+			'last_modified' => current_time( 'mysql' ),
 		);
 
 		if ( empty( $data['post_id'] ) ) {
@@ -989,12 +1039,12 @@ class Database {
 		}
 
 		// Current copy in the active locale (handles same-locale stored text).
-		if ( $lower === strtolower( self::get_image_only_error_message() ) ) {
+		if ( strtolower( self::get_image_only_error_message() ) === $lower ) {
 			return true;
 		}
 
 		// English source string, regardless of the active locale.
-		if ( $lower === strtolower( self::get_image_only_error_message_source() ) ) {
+		if ( strtolower( self::get_image_only_error_message_source() ) === $lower ) {
 			return true;
 		}
 
@@ -1046,14 +1096,21 @@ class Database {
 		return $message;
 	}
 
+	/**
+	 * Upgrade legacy image-only error copy to the current canonical message.
+	 *
+	 * @since 2.0.1
+	 * @param string $message Stored error message.
+	 * @return string
+	 */
 	private static function normalize_legacy_image_only_error( $message ) {
 		$message = trim( (string) $message );
 		if ( '' === $message ) {
 			return '';
 		}
 
-		$lower    = strtolower( $message );
-		$markers  = array(
+		$lower     = strtolower( $message );
+		$markers   = array(
 			'no searchable text could be extracted',
 			'appears to be image-only',
 			'image-only',
@@ -1061,7 +1118,7 @@ class Database {
 		);
 		$canonical = strtolower( self::get_image_only_error_message() );
 
-		if ( $lower === $canonical ) {
+		if ( $canonical === $lower ) {
 			return $message;
 		}
 
@@ -1231,7 +1288,7 @@ class Database {
 			if ( self::is_image_only_error_text( $file_error ) ) {
 				return self::get_image_only_error_message();
 			}
-			$normalized   = self::normalize_legacy_image_only_error( $file_error );
+			$normalized = self::normalize_legacy_image_only_error( $file_error );
 			self::sync_index_error_message( $post_id, $normalized );
 			return $normalized;
 		}
@@ -1456,6 +1513,7 @@ class Database {
 	 * PDF attachment IDs that Re-index All should process (not excluded).
 	 *
 	 * @since 1.2.2
+	 * @param bool $pending_only When true, only never-started (not_indexed) PDFs.
 	 * @return int[]
 	 */
 	public static function get_reindexable_pdf_attachment_ids( $pending_only = false ) {
@@ -1520,7 +1578,7 @@ class Database {
 		$files_table = self::get_files_table_name();
 		if ( self::table_exists( $files_table ) ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Files table in-flight rows.
-			$from_files = $wpdb->get_col(
+			$from_files    = $wpdb->get_col(
 				$wpdb->prepare(
 					'SELECT DISTINCT post_id FROM %i WHERE index_status IN (%s, %s)',
 					$files_table,
@@ -2074,7 +2132,7 @@ class Database {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Per-page files table count.
 			$stats['total_indexed'] = (int) $wpdb->get_var(
 				$wpdb->prepare(
-					"SELECT COUNT(*) FROM %i WHERE index_status = %s",
+					'SELECT COUNT(*) FROM %i WHERE index_status = %s',
 					$files_table,
 					'completed'
 				)
@@ -2110,7 +2168,7 @@ class Database {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Per-page files table last index date.
 			$files_last_index = $wpdb->get_var(
 				$wpdb->prepare(
-					"SELECT MAX(indexed_date) FROM %i WHERE index_status = %s",
+					'SELECT MAX(indexed_date) FROM %i WHERE index_status = %s',
 					$files_table,
 					'completed'
 				)
@@ -2136,7 +2194,7 @@ class Database {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Activity log last completed index date.
 			$activity_last_index = $wpdb->get_var(
 				$wpdb->prepare(
-					"SELECT MAX(completed_at) FROM %i WHERE index_status = %s AND completed_at IS NOT NULL",
+					'SELECT MAX(completed_at) FROM %i WHERE index_status = %s AND completed_at IS NOT NULL',
 					$activity_table,
 					'completed'
 				)
@@ -2217,8 +2275,8 @@ class Database {
 
 		$health_percent = 0;
 		if ( $stats['total_in_library'] > 0 ) {
-			$attention       = min( $stats['total_in_library'], $needs_attention );
-			$health_percent  = round( ( $attention / $stats['total_in_library'] ) * 100, 1 );
+			$attention      = min( $stats['total_in_library'], $needs_attention );
+			$health_percent = round( ( $attention / $stats['total_in_library'] ) * 100, 1 );
 		}
 
 		return array(
@@ -2472,8 +2530,8 @@ class Database {
 			return;
 		}
 
-		$records  = array();
-		$file_ids = array();
+		$records   = array();
+		$file_ids  = array();
 		$files_tbl = self::get_files_table_name();
 
 		if ( self::table_exists( $files_tbl ) ) {
@@ -2911,7 +2969,9 @@ class Database {
 		$has_index = false;
 		if ( is_array( $indexes ) ) {
 			foreach ( $indexes as $index ) {
-				if ( isset( $index->Key_name ) && 'pdf_content_search' === $index->Key_name ) {
+				$index_row = (array) $index;
+				$key_name  = isset( $index_row['Key_name'] ) ? $index_row['Key_name'] : '';
+				if ( 'pdf_content_search' === $key_name ) {
 					$has_index = true;
 					break;
 				}
@@ -3160,7 +3220,7 @@ class Database {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Completed file index IDs.
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
-				"SELECT post_id FROM %i WHERE index_status = %s",
+				'SELECT post_id FROM %i WHERE index_status = %s',
 				$files_table,
 				'completed'
 			)
@@ -3257,7 +3317,9 @@ class Database {
 		$has_index = false;
 		if ( is_array( $indexes ) ) {
 			foreach ( $indexes as $index ) {
-				if ( isset( $index->Key_name ) && 'page_content_search' === $index->Key_name ) {
+				$index_row = (array) $index;
+				$key_name  = isset( $index_row['Key_name'] ) ? $index_row['Key_name'] : '';
+				if ( 'page_content_search' === $key_name ) {
 					$has_index = true;
 					break;
 				}
@@ -3728,9 +3790,9 @@ class Database {
 			$prepare_values[] = $like;
 		}
 
-		$phrase_like  = '%' . $wpdb->esc_like( $search_term ) . '%';
-		$match_where  = '(' . implode( ' AND ', $word_clauses ) . ')';
-		$exclude      = self::build_exclude_post_ids_sql( isset( $args['exclude_post_ids'] ) ? $args['exclude_post_ids'] : array() );
+		$phrase_like = '%' . $wpdb->esc_like( $search_term ) . '%';
+		$match_where = '(' . implode( ' AND ', $word_clauses ) . ')';
+		$exclude     = self::build_exclude_post_ids_sql( isset( $args['exclude_post_ids'] ) ? $args['exclude_post_ids'] : array() );
 
 		if ( $args['count_only'] ) {
 			$count_args = array_merge( array( $table_name ), $prepare_values, array( $posts_table, 'inherit' ), $exclude['values'] );

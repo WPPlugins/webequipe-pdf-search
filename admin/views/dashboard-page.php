@@ -40,8 +40,11 @@ if ( ! function_exists( 'webequipe_pdf_dashboard_format_time' ) ) {
 			return $mysql_date;
 		}
 
+		// Dates are stored via current_time( 'mysql' ) (site-local); match that timezone for the "now" side.
+		$now = time() + ( (float) get_option( 'gmt_offset' ) * HOUR_IN_SECONDS );
+
 		/* translators: %s: human-readable time difference. */
-		return sprintf( __( '%s ago', 'webequipe-pdf-search' ), human_time_diff( $timestamp, current_time( 'timestamp' ) ) );
+		return sprintf( __( '%s ago', 'webequipe-pdf-search' ), human_time_diff( $timestamp, (int) $now ) );
 	}
 }
 

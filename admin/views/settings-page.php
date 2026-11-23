@@ -35,7 +35,7 @@ $webequipe_pdf_help_url      = admin_url( 'admin.php?page=webequipe-pdf-search-h
 
 	<?php settings_errors(); ?>
 
-	<form action="options.php" method="post" class="webequipe-pdf-settings-form">
+	<form action="options.php" method="post" class="webequipe-pdf-settings-form" id="webequipe-pdf-settings-form">
 		<?php
 		settings_fields( 'webequipe_pdf_search_settings' );
 		\WebEquipe\PDFSearch\Admin_Settings::render_settings_page_cards();

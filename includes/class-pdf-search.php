@@ -27,6 +27,20 @@ class PDF_Search {
 	private static $rendered_ids = array();
 
 	/**
+	 * Max native WP posts fetched for mixed-search merge (then sliced in PHP).
+	 *
+	 * @var int
+	 */
+	const WP_MERGE_FETCH_CAP = 500;
+
+	/**
+	 * Combined result total after the last mixed-search merge this request.
+	 *
+	 * @var int|null
+	 */
+	private $merged_found_posts = null;
+	
+	/**
 	 * Set by merge_pdf_results() when indexed PDFs were merged into the posts it received.
 	 *
 	 * @var bool
@@ -44,8 +58,11 @@ class PDF_Search {
 			return;
 		}
 
-		add_action( 'pre_get_posts', array( $this, 'modify_search_query' ), 10 );
+		// Late priority so Elementor/theme archive posts_per_page is captured first.
+		add_action( 'pre_get_posts', array( $this, 'modify_search_query' ), 999 );
 		add_filter( 'posts_results', array( $this, 'merge_pdf_results' ), 10, 2 );
+		add_filter( 'found_posts', array( $this, 'filter_merged_found_posts' ), 10, 2 );
+		add_filter( 'pre_handle_404', array( $this, 'prevent_merged_search_404' ), 10, 2 );
 		add_filter( 'the_posts', array( $this, 'mark_pdf_results' ), 10, 2 );
 		add_filter( 'the_title', array( $this, 'modify_pdf_title' ), 10, 2 );
 		add_filter( 'get_the_excerpt', array( $this, 'modify_pdf_excerpt' ), 10, 2 );
@@ -78,10 +95,35 @@ class PDF_Search {
 	}
 
 	/**
+	 * Fixed display settings for the theme search archive.
+	 *
+	 * The list-layout display toggles (author, file size, page count, date, PDF icon,
+	 * preview thumbnail) are shortcode-only. The theme search archive (?s=) never honors
+	 * them: it keeps only the PDF text excerpt so results stay close to the theme's native
+	 * presentation. This baseline is intentionally independent of saved layout settings so
+	 * changing the list layout never alters how the archive renders.
+	 *
+	 * @since 2.2.0
+	 * @return array<string, bool>
+	 */
+	private function get_archive_display_settings() {
+		return array(
+			'show_pdf_icon'      => false,
+			'show_file_size'     => false,
+			'show_page_count'    => false,
+			'show_modified_date' => false,
+			'show_author'        => false,
+			'show_preview'       => false,
+			'show_summary'       => true,
+		);
+	}
+
+	/**
 	 * Check if this search query should include PDF results.
 	 *
 	 * When "Include PDFs in WordPress search results" is checked (enable_search), indexed PDFs
 	 * are merged into the main site search (?s=) so they appear in global search results.
+	 * Intentionally scoped searches (e.g. ?post_type=product) are left to the theme/WooCommerce.
 	 *
 	 * @since 1.0.0
 	 * @param \WP_Query $query WordPress query object.
@@ -93,9 +135,9 @@ class PDF_Search {
 		}
 
 		$settings = Database::get_settings();
-		// "Include PDFs in WordPress search results" setting: when checked, show PDFs in global search.
+		// "Include PDFs in WordPress search results": merge only on unscoped site search.
 		if ( ! empty( $settings['enable_search'] ) ) {
-			return true;
+			return ! $this->query_has_restrictive_post_type( $query );
 		}
 
 		// Allow PDF-only searches from shortcode even if global search is disabled.
@@ -113,7 +155,48 @@ class PDF_Search {
 	}
 
 	/**
+	 * Whether the main search is scoped to a specific non-attachment post type.
+	 *
+	 * Empty / unset, "any", and attachment-only queries are not restrictive. A value like
+	 * "product" or "post" (or any other CPT array) is restrictive so product-only theme
+	 * forms keep native pagination without PDF merge.
+	 *
+	 * @since 2.1.3
+	 * @param \WP_Query $query WordPress query object.
+	 * @return bool
+	 */
+	private function query_has_restrictive_post_type( $query ) {
+		$post_type = $query->get( 'post_type' );
+
+		if ( empty( $post_type ) || 'any' === $post_type ) {
+			return false;
+		}
+
+		if ( 'attachment' === $post_type ) {
+			return false;
+		}
+
+		if ( is_array( $post_type ) ) {
+			$normalized = array_values( array_filter( array_map( 'strval', $post_type ) ) );
+			if ( array( 'attachment' ) === $normalized ) {
+				return false;
+			}
+			// Non-empty array of other types (e.g. product, post+page) is restrictive.
+			return ! empty( $normalized );
+		}
+
+		if ( is_string( $post_type ) ) {
+			return true;
+		}
+
+		return false;
+	}
+
+	/**
 	 * Modify search query to prepare for PDF results
+	 *
+	 * Disables SQL-level paging so `merge_pdf_results()` receives a stable full
+	 * (capped) WP candidate set, then slices once in PHP using the real page.
 	 *
 	 * @since 1.0.0
 	 * @param \WP_Query $query WordPress query object.
@@ -130,8 +213,189 @@ class PDF_Search {
 			$query->set( 'posts_per_page', $posts_per_page );
 		}
 
+		// Elementor Search (e_search_props) often sets posts_per_page=-1 / nopaging.
+		// absint(-1) === 1 would fake 1-per-page pagination; use Reading settings instead.
+		$raw_ppp     = (int) $query->get( 'posts_per_page' );
+		$nopaging    = (bool) $query->get( 'nopaging' );
+		$display_ppp = ( $raw_ppp >= 1 && ! $nopaging ) ? $raw_ppp : 0;
+		if ( $display_ppp < 1 ) {
+			$display_ppp = absint( get_option( 'posts_per_page' ) );
+		}
+		if ( $display_ppp < 1 ) {
+			$display_ppp = 10;
+		}
+
+		// Capture the visitor-facing page before forcing SQL to page 1.
+		$results_page = $this->resolve_results_page( $query );
+
+		$query->set( 'webequipe_pdf_merge_ppp', $display_ppp );
+		$query->set( 'webequipe_pdf_merge_page', $results_page );
+		$query->set( 'webequipe_pdf_merge_active', 1 );
+
+		// Clear Elementor unlimited mode, then fetch the capped WP set for one PHP slice.
+		$query->set( 'nopaging', false );
+		$query->set( 'paged', 1 );
+		$query->set( 'posts_per_page', self::WP_MERGE_FETCH_CAP );
+
 		// Fire action before search.
 		do_action( 'webequipe_pdf_search_before_search', $query );
+	}
+
+	/**
+	 * Resolve the active results page for mixed theme/Elementor search.
+	 *
+	 * Priority: Elementor e-page-* → stored merge page → paged → page → 1.
+	 *
+	 * @since 2.1.3
+	 * @param \WP_Query $query WordPress query object.
+	 * @return int 1-based page number.
+	 */
+	private function resolve_results_page( $query ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public search pagination args.
+		$get = isset( $_GET ) && is_array( $_GET ) ? wp_unslash( $_GET ) : array();
+
+		$elementor_page = 0;
+		foreach ( $get as $key => $value ) {
+			if ( ! is_string( $key ) || ! preg_match( '/^e-page-[a-z0-9]+$/i', $key ) ) {
+				continue;
+			}
+			$n = absint( $value );
+			if ( $n > $elementor_page ) {
+				$elementor_page = $n;
+			}
+		}
+		if ( $elementor_page > 0 ) {
+			return $elementor_page;
+		}
+
+		// Captured in modify_search_query before SQL paging was forced to page 1.
+		$stored = absint( $query->get( 'webequipe_pdf_merge_page' ) );
+		if ( $stored > 0 ) {
+			return $stored;
+		}
+
+		$paged = absint( $query->get( 'paged' ) );
+		if ( $paged < 1 ) {
+			$paged = absint( get_query_var( 'paged' ) );
+		}
+		if ( $paged < 1 && isset( $get['paged'] ) ) {
+			$paged = absint( $get['paged'] );
+		}
+		if ( $paged > 0 ) {
+			return $paged;
+		}
+
+		$page = absint( $query->get( 'page' ) );
+		if ( $page < 1 ) {
+			$page = absint( get_query_var( 'page' ) );
+		}
+		if ( $page < 1 && isset( $get['page'] ) ) {
+			$page = absint( $get['page'] );
+		}
+
+		return $page > 0 ? $page : 1;
+	}
+
+	/**
+	 * Display posts-per-page for mixed-search slicing.
+	 *
+	 * @since 2.1.3
+	 * @param \WP_Query $query WordPress query object.
+	 * @return int
+	 */
+	private function get_merge_posts_per_page( $query ) {
+		$ppp = absint( $query->get( 'webequipe_pdf_merge_ppp' ) );
+		if ( $ppp > 0 ) {
+			return $ppp;
+		}
+		$ppp = absint( get_option( 'posts_per_page' ) );
+		return $ppp > 0 ? $ppp : 10;
+	}
+
+	/**
+	 * Slice a combined result set and sync WP_Query pagination fields.
+	 *
+	 * @since 2.1.3
+	 * @param array     $posts Combined post objects (full set).
+	 * @param \WP_Query $query WordPress query object.
+	 * @return array Page slice of posts.
+	 */
+	private function paginate_merged_posts( array $posts, $query ) {
+		$total_results  = count( $posts );
+		$posts_per_page = $this->get_merge_posts_per_page( $query );
+		$paged          = $this->resolve_results_page( $query );
+		$paged          = $paged > 0 ? $paged : 1;
+
+		$max_num_pages = 1;
+		if ( $posts_per_page > 0 && $total_results > 0 ) {
+			$max_num_pages = (int) ceil( $total_results / $posts_per_page );
+		}
+
+		$offset = ( $paged - 1 ) * $posts_per_page;
+		$slice  = ( $posts_per_page > 0 && $paged >= 1 && $paged <= $max_num_pages )
+			? array_slice( $posts, $offset, $posts_per_page )
+			: ( ( $posts_per_page > 0 ) ? array() : $posts );
+
+		$this->merged_found_posts = $total_results;
+		$query->found_posts       = $total_results;
+		$query->max_num_pages     = $max_num_pages;
+		$query->set( 'paged', $paged );
+		$query->set( 'webequipe_pdf_merge_page', $paged );
+		$query->set( 'posts_per_page', $posts_per_page );
+
+		return $slice;
+	}
+
+	/**
+	 * Keep found_posts aligned with the combined mixed-search total.
+	 *
+	 * @since 2.1.3
+	 * @param int       $found_posts Found posts from SQL.
+	 * @param \WP_Query $query       Query object.
+	 * @return int
+	 */
+	public function filter_merged_found_posts( $found_posts, $query ) {
+		if ( ! ( $query instanceof \WP_Query ) ) {
+			return $found_posts;
+		}
+		if ( ! $query->get( 'webequipe_pdf_merge_active' ) || null === $this->merged_found_posts ) {
+			return $found_posts;
+		}
+		return (int) $this->merged_found_posts;
+	}
+
+	/**
+	 * Prevent WP from 404ing paged search when mixed-merge still has a valid page.
+	 *
+	 * @since 2.1.3
+	 * @param bool      $preempt  Whether to short-circuit 404 handling.
+	 * @param \WP_Query $wp_query Main query.
+	 * @return bool
+	 */
+	public function prevent_merged_search_404( $preempt, $wp_query ) {
+		if ( $preempt || ! ( $wp_query instanceof \WP_Query ) ) {
+			return $preempt;
+		}
+		if ( ! $wp_query->get( 'webequipe_pdf_merge_active' ) ) {
+			return $preempt;
+		}
+
+		$page = absint( $wp_query->get( 'webequipe_pdf_merge_page' ) );
+		if ( $page < 1 ) {
+			$page = $this->resolve_results_page( $wp_query );
+		}
+
+		$max = absint( $wp_query->max_num_pages );
+		if ( $max < 1 && null !== $this->merged_found_posts ) {
+			$ppp = $this->get_merge_posts_per_page( $wp_query );
+			$max = $ppp > 0 ? (int) ceil( (int) $this->merged_found_posts / $ppp ) : 1;
+		}
+
+		if ( $page >= 1 && $max >= 1 && $page <= $max ) {
+			return true;
+		}
+
+		return $preempt;
 	}
 
 	/**
@@ -164,13 +428,20 @@ class PDF_Search {
 			$posts = array();
 		}
 
+		// SQL paging was disabled in modify_search_query; always slice once here.
 		if ( empty( $pdf_results ) ) {
 			if ( $pdf_only ) {
 				$query->found_posts   = 0;
 				$query->max_num_pages = 0;
 				$query->post_count    = 0;
+				return $posts;
 			}
-			return $posts;
+			if ( ! $query->get( 'webequipe_pdf_merge_active' ) ) {
+				return $posts;
+			}
+			$unique = $this->paginate_merged_posts( is_array( $posts ) ? $posts : array(), $query );
+			do_action( 'webequipe_pdf_search_after_search', $unique, $query );
+			return $unique;
 		}
 
 		$this->pdfs_merged = true;
@@ -183,7 +454,7 @@ class PDF_Search {
 		remove_filter( 'the_content', 'prepend_attachment' );
 
 		// Merge results.
-		$merged = array_merge( $posts, $pdf_results );
+		$merged = array_merge( is_array( $posts ) ? $posts : array(), $pdf_results );
 
 		// Remove duplicates.
 		$seen   = array();
@@ -206,22 +477,7 @@ class PDF_Search {
 			}
 		);
 
-		$total_results = count( $unique );
-
-		// Apply pagination.
-		$posts_per_page = absint( $query->get( 'posts_per_page' ) );
-		if ( $posts_per_page > 0 ) {
-			$paged  = absint( $query->get( 'paged' ) );
-			$paged  = $paged > 0 ? $paged : 1;
-			$offset = ( $paged - 1 ) * $posts_per_page;
-			$unique = array_slice( $unique, $offset, $posts_per_page );
-			// Ensure WordPress pagination works with merged results.
-			$query->found_posts   = $total_results;
-			$query->max_num_pages = (int) ceil( $total_results / $posts_per_page );
-		} else {
-			$query->found_posts   = $total_results;
-			$query->max_num_pages = 1;
-		}
+		$unique = $this->paginate_merged_posts( $unique, $query );
 
 		// Fire action after search.
 		do_action( 'webequipe_pdf_search_after_search', $unique, $query );
@@ -275,8 +531,8 @@ class PDF_Search {
 			return $posts;
 		}
 
-		$settings     = Database::get_settings();
-		$hide_preview = empty( $settings['show_preview'] ) || true !== $settings['show_preview'];
+		$layout_settings = $this->get_archive_display_settings();
+		$hide_preview    = empty( $layout_settings['show_preview'] );
 
 		foreach ( $posts as $post ) {
 			// If already marked as PDF result, ensure PDF data is available.
@@ -365,6 +621,7 @@ class PDF_Search {
 
 			// Generate excerpt with highlighted search terms.
 			$settings            = Database::get_settings();
+			$layout_settings     = $this->get_archive_display_settings();
 			$excerpt_length      = $settings['excerpt_length'];
 			$content_for_excerpt = isset( $result->matched_page_content ) && '' !== trim( (string) $result->matched_page_content )
 				? $result->matched_page_content
@@ -373,7 +630,7 @@ class PDF_Search {
 
 			// Build plain-text excerpt with meta prefix for themes that strip HTML (Astra, Divi, etc.).
 			$plain_meta = array();
-			if ( ! empty( $settings['show_author'] ) ) {
+			if ( ! empty( $layout_settings['show_author'] ) ) {
 				$author_id = (int) $post->post_author;
 				if ( $author_id > 0 ) {
 					$author_name = get_the_author_meta( 'display_name', $author_id );
@@ -382,13 +639,13 @@ class PDF_Search {
 					}
 				}
 			}
-			if ( ! empty( $settings['show_file_size'] ) && ! empty( $result->pdf_filesize ) ) {
+			if ( ! empty( $layout_settings['show_file_size'] ) && ! empty( $result->pdf_filesize ) ) {
 				$plain_meta[] = __( 'Size', 'webequipe-pdf-search' ) . ': ' . size_format( $result->pdf_filesize );
 			}
-			if ( ! empty( $settings['show_page_count'] ) && isset( $result->page_count ) && (int) $result->page_count > 0 ) {
+			if ( ! empty( $layout_settings['show_page_count'] ) && isset( $result->page_count ) && (int) $result->page_count > 0 ) {
 				$plain_meta[] = __( 'Page', 'webequipe-pdf-search' ) . ': ' . $result->page_count;
 			}
-			if ( ! empty( $settings['show_modified_date'] ) ) {
+			if ( ! empty( $layout_settings['show_modified_date'] ) ) {
 				$date_val = get_the_modified_date( '', $post->ID );
 				if ( $date_val ) {
 					$plain_meta[] = __( 'Date', 'webequipe-pdf-search' ) . ': ' . $date_val;
@@ -420,11 +677,12 @@ class PDF_Search {
 	 * @return string HTML content.
 	 */
 	private function build_pdf_content( $post, $pdf_data, $settings, $search_term, $exact_phrase_match ) {
-		$parts = array();
+		$layout_settings = $this->get_archive_display_settings();
+		$parts           = array();
 
 		// Meta line.
 		$meta_items = array();
-		if ( ! empty( $settings['show_author'] ) ) {
+		if ( ! empty( $layout_settings['show_author'] ) ) {
 			$author_id = (int) $post->post_author;
 			if ( $author_id > 0 ) {
 				$author_name = get_the_author_meta( 'display_name', $author_id );
@@ -433,13 +691,13 @@ class PDF_Search {
 				}
 			}
 		}
-		if ( ! empty( $settings['show_file_size'] ) && $pdf_data && ! empty( $pdf_data->pdf_filesize ) ) {
+		if ( ! empty( $layout_settings['show_file_size'] ) && $pdf_data && ! empty( $pdf_data->pdf_filesize ) ) {
 			$meta_items[] = esc_html__( 'Size', 'webequipe-pdf-search' ) . ': ' . esc_html( size_format( $pdf_data->pdf_filesize ) );
 		}
-		if ( ! empty( $settings['show_page_count'] ) && $pdf_data && isset( $pdf_data->page_count ) && (int) $pdf_data->page_count > 0 ) {
+		if ( ! empty( $layout_settings['show_page_count'] ) && $pdf_data && isset( $pdf_data->page_count ) && (int) $pdf_data->page_count > 0 ) {
 			$meta_items[] = esc_html__( 'Page', 'webequipe-pdf-search' ) . ': ' . esc_html( $pdf_data->page_count );
 		}
-		if ( ! empty( $settings['show_modified_date'] ) ) {
+		if ( ! empty( $layout_settings['show_modified_date'] ) ) {
 			$date_value = get_the_modified_date( '', $post->ID );
 			if ( $date_value ) {
 				$meta_items[] = esc_html__( 'Date', 'webequipe-pdf-search' ) . ': ' . esc_html( $date_value );
@@ -450,7 +708,7 @@ class PDF_Search {
 		}
 
 		// Preview.
-		if ( ! empty( $settings['show_preview'] ) ) {
+		if ( ! empty( $layout_settings['show_preview'] ) ) {
 			$preview_url = \WebEquipe\PDFSearch\webequipe_pdf_search_get_preview_image_url( $post->ID );
 			if ( '' !== $preview_url ) {
 				$parts[] = '<div class="webequipe-pdf-preview-wrapper"><img class="webequipe-pdf-preview" src="' . esc_url( $preview_url ) . '" alt="' . esc_attr__( 'PDF preview', 'webequipe-pdf-search' ) . '" loading="lazy" decoding="async" /></div>';
@@ -458,7 +716,7 @@ class PDF_Search {
 		}
 
 		// Summary excerpt.
-		if ( ! empty( $settings['show_summary'] ) && $pdf_data && ! empty( $pdf_data->pdf_content ) ) {
+		if ( ! empty( $layout_settings['show_summary'] ) && $pdf_data && ! empty( $pdf_data->pdf_content ) ) {
 			$excerpt_text = $this->generate_excerpt( $pdf_data->pdf_content, $search_term, (int) $settings['excerpt_length'], $exact_phrase_match );
 			if ( '' !== trim( (string) $excerpt_text ) ) {
 				$parts[] = '<div class="webequipe-pdf-excerpt">' . $excerpt_text . '</div>';
@@ -582,7 +840,7 @@ class PDF_Search {
 			return $title;
 		}
 
-		$settings = Database::get_settings();
+		$layout_settings = $this->get_archive_display_settings();
 
 		// Make title friendlier for display: replace underscores with spaces, remove .pdf extension.
 		$title = $this->get_display_title( $title );
@@ -591,7 +849,7 @@ class PDF_Search {
 		// consistently across themes (classic and block-based).
 		$escaped_title = esc_html( $title );
 		$title         = $escaped_title;
-		if ( ! empty( $settings['show_pdf_icon'] ) && true === $settings['show_pdf_icon'] ) {
+		if ( ! empty( $layout_settings['show_pdf_icon'] ) ) {
 			$icon = \WebEquipe\PDFSearch\webequipe_pdf_search_get_icon();
 			if ( ! empty( $icon ) ) {
 				$title = '<span class="webequipe-pdf-title-line"><span class="webequipe-pdf-icon webequipe-pdf-icon--inline">' . $icon . '</span> ' . $escaped_title . '</span>';
@@ -701,13 +959,14 @@ class PDF_Search {
 			return $excerpt;
 		}
 
-		$settings = Database::get_settings();
-		$output   = '';
+		$settings        = Database::get_settings();
+		$layout_settings = $this->get_archive_display_settings();
+		$output          = '';
 
 		// Build meta line: author (uploader), size, pages, date (PDF icon is in title).
 		$meta_items = array();
 
-		if ( ! empty( $settings['show_author'] ) && $settings['show_author'] ) {
+		if ( ! empty( $layout_settings['show_author'] ) ) {
 			$author_id = (int) $current_post->post_author;
 			if ( $author_id > 0 ) {
 				$author_name = get_the_author_meta( 'display_name', $author_id );
@@ -717,21 +976,21 @@ class PDF_Search {
 			}
 		}
 
-		if ( ! empty( $settings['show_file_size'] ) && $settings['show_file_size'] && $pdf_data ) {
+		if ( ! empty( $layout_settings['show_file_size'] ) && $pdf_data ) {
 			$file_size = size_format( $pdf_data->pdf_filesize );
 			if ( $file_size ) {
 				$meta_items[] = '<span class="webequipe-pdf-meta-item">' . esc_html__( 'Size', 'webequipe-pdf-search' ) . ': ' . esc_html( $file_size ) . '</span>';
 			}
 		}
 
-		if ( ! empty( $settings['show_page_count'] ) && $settings['show_page_count'] && $pdf_data && isset( $pdf_data->page_count ) ) {
+		if ( ! empty( $layout_settings['show_page_count'] ) && $pdf_data && isset( $pdf_data->page_count ) ) {
 			$page_count = (int) $pdf_data->page_count;
 			if ( $page_count > 0 ) {
 				$meta_items[] = '<span class="webequipe-pdf-meta-item">' . esc_html__( 'Page', 'webequipe-pdf-search' ) . ': ' . esc_html( $page_count ) . '</span>';
 			}
 		}
 
-		if ( ! empty( $settings['show_modified_date'] ) && $settings['show_modified_date'] ) {
+		if ( ! empty( $layout_settings['show_modified_date'] ) ) {
 			$date_value = get_the_modified_date( '', $current_post->ID );
 			if ( $date_value ) {
 				$meta_items[] = '<span class="webequipe-pdf-meta-item">' . esc_html__( 'Date', 'webequipe-pdf-search' ) . ': ' . esc_html( $date_value ) . '</span>';
@@ -744,7 +1003,7 @@ class PDF_Search {
 		}
 
 		// Optional preview thumbnail (after meta). Only show when a real image exists, not a transparent placeholder.
-		if ( ! empty( $settings['show_preview'] ) && true === $settings['show_preview'] ) {
+		if ( ! empty( $layout_settings['show_preview'] ) ) {
 			$preview_url = \WebEquipe\PDFSearch\webequipe_pdf_search_get_preview_image_url( $current_post->ID );
 			if ( '' !== $preview_url ) {
 				$thumbnail = '<img class="webequipe-pdf-preview" src="' . esc_url( $preview_url ) . '" alt="' . esc_attr__( 'PDF preview', 'webequipe-pdf-search' ) . '" loading="lazy" decoding="async" />';
@@ -753,7 +1012,7 @@ class PDF_Search {
 		}
 
 		// Add excerpt/summary text if enabled and available.
-		$show_summary = ! empty( $settings['show_summary'] );
+		$show_summary = ! empty( $layout_settings['show_summary'] );
 		if ( $show_summary ) {
 			$excerpt_text = '';
 			if ( ! empty( $current_post->post_excerpt ) ) {
@@ -1008,8 +1267,8 @@ class PDF_Search {
 		if ( 'application/pdf' !== get_post_mime_type( $post_id ) ) {
 			return $value;
 		}
-		$settings = Database::get_settings();
-		if ( ! empty( $settings['show_preview'] ) && true === $settings['show_preview'] ) {
+		$layout_settings = $this->get_archive_display_settings();
+		if ( ! empty( $layout_settings['show_preview'] ) ) {
 			return $value;
 		}
 		return $single ? false : array();
@@ -1029,6 +1288,8 @@ class PDF_Search {
 	 * @return string
 	 */
 	public function hide_pdf_thumbnail_html_when_preview_disabled( $html, $post_id, $post_thumbnail_id, $size, $attr ) {
+		unset( $post_thumbnail_id, $size, $attr );
+
 		if ( is_admin() || $post_id <= 0 ) {
 			return $html;
 		}
@@ -1038,8 +1299,8 @@ class PDF_Search {
 		if ( 'application/pdf' !== get_post_mime_type( $post_id ) ) {
 			return $html;
 		}
-		$settings = Database::get_settings();
-		if ( ! empty( $settings['show_preview'] ) && true === $settings['show_preview'] ) {
+		$layout_settings = $this->get_archive_display_settings();
+		if ( ! empty( $layout_settings['show_preview'] ) ) {
 			return $html;
 		}
 		return '';
@@ -1058,6 +1319,8 @@ class PDF_Search {
 	 * @return string
 	 */
 	public function hide_pdf_attachment_image_when_preview_disabled( $html, $attachment_id, $size, $icon, $attr ) {
+		unset( $size, $icon, $attr );
+
 		if ( is_admin() || $attachment_id <= 0 ) {
 			return $html;
 		}
@@ -1080,8 +1343,8 @@ class PDF_Search {
 		if ( ! $is_pdf ) {
 			return $html;
 		}
-		$settings = Database::get_settings();
-		if ( ! empty( $settings['show_preview'] ) && true === $settings['show_preview'] ) {
+		$layout_settings = $this->get_archive_display_settings();
+		if ( ! empty( $layout_settings['show_preview'] ) ) {
 			return $html;
 		}
 		return '';

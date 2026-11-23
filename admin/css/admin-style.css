@@ -3298,3 +3298,177 @@ label.webequipe-pdf-indexing-method-card:hover {
 	}
 }
 
+/* Search result layout settings */
+.webequipe-pdf-result-layout-settings {
+	padding: 0 20px 20px;
+}
+
+.webequipe-pdf-settings-row--search-result-layout {
+	display: block;
+	padding: 0;
+	border-bottom: none;
+}
+
+.webequipe-pdf-settings-row--search-result-layout .webequipe-pdf-settings-row-control--full {
+	max-width: none;
+}
+
+.webequipe-pdf-result-layout-default {
+	padding-top: 16px;
+	margin-bottom: 4px;
+}
+
+.webequipe-pdf-result-layout-default .description {
+	margin: 4px 0 0;
+}
+
+.wps-tabs.webequipe-pdf-layout-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 20px 0 0;
+	padding-bottom: 12px;
+}
+
+.webequipe-pdf-settings-wrap .wps-tabs__tab.webequipe-pdf-layout-tab {
+	appearance: none;
+	border: 1px solid #dcdcde;
+	background: #fff;
+	border-radius: 999px;
+	padding: 8px 14px;
+	cursor: pointer;
+	font-size: 13px;
+	color: #1d2327;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.webequipe-pdf-settings-wrap .wps-tabs__tab.webequipe-pdf-layout-tab.is-active {
+	background: #2271b1;
+	border-color: #2271b1;
+	color: #fff;
+}
+
+.webequipe-pdf-settings-wrap .wps-tabs__tab.webequipe-pdf-layout-tab.is-pro-locked {
+	opacity: 0.85;
+	cursor: pointer;
+    background-color: #f5f5f5;
+}
+
+.webequipe-pdf-settings-wrap .wps-tabs__tab.webequipe-pdf-layout-tab.is-pro-locked:hover,
+.webequipe-pdf-settings-wrap .wps-tabs__tab.webequipe-pdf-layout-tab.is-pro-locked:focus-visible {
+	opacity: 1;
+	border-color: #c4b5fd;
+	box-shadow: 0 0 0 1px #c4b5fd;
+}
+
+.webequipe-pdf-result-layout-pro-upsell {
+	margin-top: 16px;
+	padding: 14px 16px;
+	border: 1px solid #e9d5ff;
+	border-radius: 8px;
+	background: #faf5ff;
+}
+
+.webequipe-pdf-result-layout-pro-upsell.is-highlighted {
+	border-color: #c4b5fd;
+	box-shadow: 0 0 0 1px #c4b5fd;
+}
+
+.webequipe-pdf-result-layout-pro-upsell__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 6px;
+}
+
+.webequipe-pdf-result-layout-pro-upsell__text {
+	margin: 0 0 8px;
+	font-size: 13px;
+	color: #50575e;
+	line-height: 1.5;
+}
+
+.webequipe-pdf-result-layout-pro-upsell .webequipe-pdf-indexing-method-pro-link {
+	margin-top: 0;
+}
+
+.webequipe-pdf-layout-panel__toggles {
+	border: 1px solid #f0f0f1;
+	border-radius: 8px;
+	overflow: hidden;
+	margin-top: 16px;
+}
+
+.webequipe-pdf-settings-toggle-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 16px;
+	padding: 16px 20px;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.webequipe-pdf-settings-toggle-row:last-child {
+	border-bottom: none;
+}
+
+.webequipe-pdf-settings-toggle-row__text .description {
+	margin: 4px 0 0;
+}
+
+.webequipe-pdf-result-layout-preview-wrap {
+	margin-top: 24px;
+	padding-top: 20px;
+	border-top: 1px solid #f0f0f1;
+}
+
+.webequipe-pdf-result-layout-preview__title {
+	margin: 0 0 8px;
+	font-size: 15px;
+}
+
+.webequipe-pdf-result-layout-preview {
+	margin-top: 12px;
+	padding: 16px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+}
+
+.webequipe-pdf-result-layout-preview .webequipe-pdf-preview {
+	display: block;
+	width: 120px;
+	height: auto;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #fff;
+	object-fit: contain;
+	padding: 16px;
+}
+
+.webequipe-pdf-result-layout-preview .webequipe-pdf-title-line {
+	display: inline-flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.webequipe-pdf-result-layout-preview .webequipe-pdf-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.webequipe-pdf-result-layout-preview .webequipe-pdf-icon--inline {
+	width: 20px;
+	height: 20px;
+}
+
+.webequipe-pdf-result-layout-preview .webequipe-pdf-icon img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
