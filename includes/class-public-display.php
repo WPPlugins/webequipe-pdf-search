@@ -760,7 +760,7 @@ class Public_Display {
 		if ( ! empty( $layout_settings['show_page_count'] ) && isset( $pdf_data->page_count ) ) {
 			$page_count = (int) $pdf_data->page_count;
 			if ( $page_count > 0 ) {
-				$meta_items[] = '<span class="webequipe-pdf-meta-item">' . esc_html__( 'Page', 'webequipe-pdf-search' ) . ': ' . esc_html( $page_count ) . '</span>';
+				$meta_items[] = '<span class="webequipe-pdf-meta-item">' . esc_html( webequipe_pdf_search_get_page_count_label( $page_count ) ) . ': ' . esc_html( $page_count ) . '</span>';
 			}
 		}
 

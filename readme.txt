@@ -3,7 +3,7 @@ Contributors: webequipe, bdsarwar
 Tags: pdf, ocr, pdf search, multilingual, pdf scan
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 2.2.1
+Stable tag: 2.2.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -190,7 +190,7 @@ Yes. Each sub-site inside the network maintains its own separate index database.
 
 = What languages is the plugin available in? =
 
-The plugin interface is translated into English (default), French (fr_FR), German (de_DE), Dutch (nl_NL), and Swedish (sv_SE). Translations load automatically based on your site language (Settings -> General -> Site Language) or your per-user admin language. Help-page documentation currently remains in English.
+The plugin interface and Help documentation are translated into English (default), French (fr_FR), German (de_DE), Dutch (nl_NL), and Swedish (sv_SE). Translations load automatically based on your site language (Settings -> General -> Site Language) or your per-user admin language.
 
 == Troubleshooting ==
 
@@ -230,6 +230,11 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 8. Shortcode – copy the [webequipe_pdf_search_form] shortcode with custom attributes and embed a PDF-only search form anywhere on your site.
 
 == Changelog ==
+
+= 2.2.2 =
+* Fix: PDF result page-count meta uses singular/plural labels (Page/Pages; Seite/Seiten, etc.) based on the PDF page count.
+* Changed: Help documentation is now translated for French, German, Dutch, and Swedish (previously English-only).
+* Changed: Filled remaining UI translations for exact phrase matching and Read More in all bundled locales.
 
 = 2.2.1 =
 * Fix: Mixed WordPress / Elementor search pagination — merge once then slice; honor e-page-*; skip PDF merge on scoped post_type queries (e.g. product).
@@ -337,6 +342,9 @@ The plugin stores extracted PDF text and metadata in custom database tables (`we
 * WordPress Multisite support
 
 == Upgrade Notice ==
+
+= 2.2.2 =
+Page-count labels now switch between singular and plural, and Help documentation is translated for French, German, Dutch, and Swedish. Recommended update.
 
 = 2.2.1 =
 Fixes pagination on mixed WordPress / Elementor search results so pages no longer repeat or skip results. Recommended for all sites.

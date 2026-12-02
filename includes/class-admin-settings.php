@@ -1236,7 +1236,7 @@ class Admin_Settings {
 					'previewLabels'   => array(
 						'author' => __( 'Author', 'webequipe-pdf-search' ),
 						'size'   => __( 'Size', 'webequipe-pdf-search' ),
-						'page'   => __( 'Page', 'webequipe-pdf-search' ),
+						'page'   => _n( 'Page', 'Pages', 42, 'webequipe-pdf-search' ),
 						'date'   => __( 'Date', 'webequipe-pdf-search' ),
 					),
 				)

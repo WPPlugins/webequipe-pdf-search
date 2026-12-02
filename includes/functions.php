@@ -225,6 +225,18 @@ function webequipe_pdf_search_get_page_count( $post_id ) {
 }
 
 /**
+ * Singular/plural label for a PDF page count (e.g. Page / Pages).
+ *
+ * @since 2.2.2
+ * @param int $page_count Number of pages.
+ * @return string Translated label without the count or colon.
+ */
+function webequipe_pdf_search_get_page_count_label( $page_count ) {
+	$page_count = (int) $page_count;
+	return _n( 'Page', 'Pages', $page_count, 'webequipe-pdf-search' );
+}
+
+/**
  * Template tag: Get excerpt
  *
  * @since 1.0.0

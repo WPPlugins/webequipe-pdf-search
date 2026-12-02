@@ -39,7 +39,7 @@ class PDF_Search {
 	 * @var int|null
 	 */
 	private $merged_found_posts = null;
-	
+
 	/**
 	 * Set by merge_pdf_results() when indexed PDFs were merged into the posts it received.
 	 *
@@ -643,7 +643,8 @@ class PDF_Search {
 				$plain_meta[] = __( 'Size', 'webequipe-pdf-search' ) . ': ' . size_format( $result->pdf_filesize );
 			}
 			if ( ! empty( $layout_settings['show_page_count'] ) && isset( $result->page_count ) && (int) $result->page_count > 0 ) {
-				$plain_meta[] = __( 'Page', 'webequipe-pdf-search' ) . ': ' . $result->page_count;
+				$page_count   = (int) $result->page_count;
+				$plain_meta[] = webequipe_pdf_search_get_page_count_label( $page_count ) . ': ' . $page_count;
 			}
 			if ( ! empty( $layout_settings['show_modified_date'] ) ) {
 				$date_val = get_the_modified_date( '', $post->ID );
@@ -695,7 +696,8 @@ class PDF_Search {
 			$meta_items[] = esc_html__( 'Size', 'webequipe-pdf-search' ) . ': ' . esc_html( size_format( $pdf_data->pdf_filesize ) );
 		}
 		if ( ! empty( $layout_settings['show_page_count'] ) && $pdf_data && isset( $pdf_data->page_count ) && (int) $pdf_data->page_count > 0 ) {
-			$meta_items[] = esc_html__( 'Page', 'webequipe-pdf-search' ) . ': ' . esc_html( $pdf_data->page_count );
+			$page_count   = (int) $pdf_data->page_count;
+			$meta_items[] = esc_html( webequipe_pdf_search_get_page_count_label( $page_count ) ) . ': ' . esc_html( $page_count );
 		}
 		if ( ! empty( $layout_settings['show_modified_date'] ) ) {
 			$date_value = get_the_modified_date( '', $post->ID );
@@ -986,7 +988,7 @@ class PDF_Search {
 		if ( ! empty( $layout_settings['show_page_count'] ) && $pdf_data && isset( $pdf_data->page_count ) ) {
 			$page_count = (int) $pdf_data->page_count;
 			if ( $page_count > 0 ) {
-				$meta_items[] = '<span class="webequipe-pdf-meta-item">' . esc_html__( 'Page', 'webequipe-pdf-search' ) . ': ' . esc_html( $page_count ) . '</span>';
+				$meta_items[] = '<span class="webequipe-pdf-meta-item">' . esc_html( webequipe_pdf_search_get_page_count_label( $page_count ) ) . ': ' . esc_html( $page_count ) . '</span>';
 			}
 		}
 
